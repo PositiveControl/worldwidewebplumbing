@@ -1,0 +1,260 @@
+import * as Phaser from "phaser"
+
+export class LevelScene extends Phaser.Scene {
+  constructor() {
+    super({ key: "LevelScene" })
+  }
+
+  init(data) {
+    this.levelId = data.levelId || 1
+  }
+
+  async create() {
+    console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
+
+    // Initialize collectibles tracking
+    this.collectedCount = 0
+    this.collectiblesGroup = null
+
+    // Load level data from API
+    await this.loadLevelData()
+
+    // Create level
+    this.createLevel()
+    this.createPlayer()
+    this.createCollectibles()
+    this.createUI()
+    this.setupControls()
+  }
+
+  async loadLevelData() {
+    try {
+      const response = await fetch(`/api/game/levels/${this.levelId}`)
+      this.levelData = await response.json()
+      console.log("✓ Level data loaded:", this.levelData)
+    } catch (error) {
+      console.error("Failed to load level:", error)
+      this.levelData = { title: "Error", description: "Failed to load level" }
+    }
+  }
+
+  createLevel() {
+    const width = this.cameras.main.width
+    const height = this.cameras.main.height
+
+    // Background
+    this.add.rectangle(0, 0, width, height, 0x000000).setOrigin(0)
+
+    // Level title
+    this.add.text(20, 20, this.levelData.title, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "18px",
+      color: "#00FFFF"
+    })
+
+    // Simple platform (ground)
+    const groundY = height - 50
+    const groundText = "█".repeat(Math.floor(width / 12))
+
+    this.ground = this.add.text(0, groundY, groundText, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "20px",
+      color: "#666666"
+    })
+
+    // Enable physics on ground
+    this.physics.add.existing(this.ground, true) // true = static body
+  }
+
+  createPlayer() {
+    const width = this.cameras.main.width
+    const height = this.cameras.main.height
+
+    // ASCII player sprite
+    const playerArt = " _O_ \n /|\\ \n / \\ "
+
+    this.player = this.add.text(100, height - 150, playerArt, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#00FF00"
+    })
+
+    // Enable physics
+    this.physics.add.existing(this.player)
+    this.player.body.setCollideWorldBounds(true)
+    this.player.body.setSize(40, 60)
+
+    // Collide with ground
+    this.physics.add.collider(this.player, this.ground)
+
+    console.log("✓ Player created")
+  }
+
+  createCollectibles() {
+    // ASCII art for collectibles
+    const collectibleArt = {
+      "Ruby": {
+        art: " /\\ \n<  >\n \\/ ",
+        color: "#FF0066"
+      },
+      "JavaScript": {
+        art: "┌────┐\n│ JS │\n└────┘",
+        color: "#F7DF1E"
+      },
+      "Git": {
+        art: "  |  \n ─┼─ \n  |  ",
+        color: "#F05032"
+      },
+      "Rails": {
+        art: "╔═╗─╔\n╠╦╝╦║\n╚╩═╩╝",
+        color: "#CC0000"
+      },
+      "Testing": {
+        art: " ✓ \n[T]\n ✓ ",
+        color: "#00FF00"
+      },
+      "PostgreSQL": {
+        art: "╔═══╗\n║ ⚊ ║\n╚═══╝",
+        color: "#336791"
+      },
+      "React": {
+        art: "     \n< ⚛ >\n     ",
+        color: "#61DAFB"
+      }
+    }
+
+    // Get collectibles from level config
+    const collectibles = this.levelData.config?.collectibles || []
+    if (collectibles.length === 0) {
+      console.log("⚠ No collectibles configured for this level")
+      return
+    }
+
+    // Create physics group for collectibles
+    this.collectiblesGroup = this.physics.add.group()
+
+    // Position collectibles across the level
+    const width = this.cameras.main.width
+    const groundY = this.cameras.main.height - 50
+    const spacing = width / (collectibles.length + 1)
+
+    collectibles.forEach((name, index) => {
+      const collectibleData = collectibleArt[name]
+      if (!collectibleData) {
+        console.warn(`Unknown collectible: ${name}`)
+        return
+      }
+
+      // Position at intervals across the screen, above ground
+      const x = spacing * (index + 1)
+      const y = groundY - 100 - (index % 2) * 50 // Vary height slightly
+
+      const collectible = this.add.text(x, y, collectibleData.art, {
+        fontFamily: "Courier New, monospace",
+        fontSize: "14px",
+        color: collectibleData.color,
+        align: "center"
+      }).setOrigin(0.5)
+
+      // Add to physics group
+      this.physics.add.existing(collectible)
+      collectible.body.setAllowGravity(false) // Float in place
+      this.collectiblesGroup.add(collectible)
+
+      // Store name for reference
+      collectible.setData("name", name)
+    })
+
+    // Set up collision with player
+    this.physics.add.overlap(
+      this.player,
+      this.collectiblesGroup,
+      this.collectItem,
+      null,
+      this
+    )
+
+    console.log(`✓ Created ${collectibles.length} collectibles`)
+  }
+
+  collectItem(player, collectible) {
+    const name = collectible.getData("name")
+    console.log(`✨ Collected: ${name}`)
+
+    // Remove the collectible
+    collectible.destroy()
+
+    // Update counter
+    this.collectedCount++
+    this.updateCollectiblesUI()
+
+    // TODO: Track in analytics
+  }
+
+  updateCollectiblesUI() {
+    const total = this.levelData.config?.collectibles?.length || 0
+    this.collectiblesText.setText(`Items: ${this.collectedCount}/${total}`)
+  }
+
+  createUI() {
+    const width = this.cameras.main.width
+
+    // Health/Lives
+    this.healthText = this.add.text(width - 100, 20, "♥ ♥ ♥", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#FF0000"
+    })
+
+    // Collectibles counter
+    const total = this.levelData.config?.collectibles?.length || 0
+    this.collectiblesText = this.add.text(width - 100, 50, `Items: 0/${total}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "14px",
+      color: "#FFFF00"
+    })
+  }
+
+  setupControls() {
+    // Keyboard controls
+    this.cursors = this.input.keyboard.createCursorKeys()
+    this.wasd = {
+      up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S)
+    }
+    this.spaceBar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+
+    // Touch/mobile controls
+    this.input.on("pointerdown", (pointer) => {
+      // Tap to jump
+      if (this.player.body.touching.down) {
+        this.player.body.setVelocityY(-400)
+      }
+    })
+
+    console.log("✓ Controls setup")
+  }
+
+  update() {
+    if (!this.player) return
+
+    // Horizontal movement
+    const speed = 200
+
+    if (this.cursors.left.isDown || this.wasd.left.isDown) {
+      this.player.body.setVelocityX(-speed)
+    } else if (this.cursors.right.isDown || this.wasd.right.isDown) {
+      this.player.body.setVelocityX(speed)
+    } else {
+      this.player.body.setVelocityX(0)
+    }
+
+    // Jump
+    if ((this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown)
+        && this.player.body.touching.down) {
+      this.player.body.setVelocityY(-400)
+    }
+  }
+}

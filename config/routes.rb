@@ -9,6 +9,30 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # API routes
+  namespace :api do
+    # Game data endpoints
+    get "game/config", to: "game#show_config"
+    get "game/levels", to: "game#levels"
+    get "game/levels/:id", to: "game#level"
+
+    # Resume data endpoints
+    get "resume/about", to: "resume#about"
+    get "resume/experience", to: "resume#experience"
+    get "resume/skills", to: "resume#skills"
+    get "resume/projects", to: "resume#projects"
+
+    # Analytics endpoints
+    post "analytics/sessions", to: "analytics#create_session"
+    get "analytics/sessions/:id", to: "analytics#show_session"
+    patch "analytics/sessions/:id", to: "analytics#update_session"
+    post "analytics/events", to: "analytics#create_events_batch"
+    post "analytics/event", to: "analytics#create_event"
+  end
+
+  # Game page
+  get "game", to: "pages#game"
+
   # Defines the root path route ("/")
-  # root "posts#index"
+  root "pages#game"
 end

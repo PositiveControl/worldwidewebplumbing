@@ -1,4 +1,5 @@
 class PagesController < ApplicationController
-  def home
+  def game
+    # Main game page
   end
 end

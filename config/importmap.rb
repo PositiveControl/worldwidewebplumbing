@@ -5,3 +5,12 @@ pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
 pin_all_from "app/javascript/controllers", under: "controllers"
+
+# Phaser 3 game engine from CDN (ESM version)
+pin "phaser", to: "https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.esm.js"
+
+# Game modules - explicitly pinned
+pin "game/config/game_config", to: "game/config/game_config.js"
+pin "game/scenes/BootScene", to: "game/scenes/BootScene.js"
+pin "game/scenes/MenuScene", to: "game/scenes/MenuScene.js"
+pin "game/scenes/LevelScene", to: "game/scenes/LevelScene.js"
