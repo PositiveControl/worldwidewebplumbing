@@ -91,6 +91,10 @@ export class LevelScene extends Phaser.Scene {
   }
 
   createCollectibles() {
+    console.log("🎨 createCollectibles called")
+    console.log("📦 Level data:", this.levelData)
+    console.log("⚙️ Level config:", this.levelData?.config)
+
     // ASCII art for collectibles
     const collectibleArt = {
       "Ruby": {
@@ -131,7 +135,10 @@ export class LevelScene extends Phaser.Scene {
     }
 
     // Create physics group for collectibles
-    this.collectiblesGroup = this.physics.add.group()
+    this.collectiblesGroup = this.physics.add.group({
+      allowGravity: false,
+      immovable: true
+    })
 
     // Position collectibles across the level
     const width = this.cameras.main.width
@@ -149,16 +156,24 @@ export class LevelScene extends Phaser.Scene {
       const x = spacing * (index + 1)
       const y = groundY - 100 - (index % 2) * 50 // Vary height slightly
 
+      console.log(`💎 Creating collectible ${name} at x=${x}, y=${y}`)
+
       const collectible = this.add.text(x, y, collectibleData.art, {
         fontFamily: "Courier New, monospace",
-        fontSize: "14px",
+        fontSize: "16px",
         color: collectibleData.color,
-        align: "center"
+        align: "center",
+        backgroundColor: "#222222"
       }).setOrigin(0.5)
+
+      // Set depth to ensure it's above other elements
+      collectible.setDepth(10)
 
       // Add to physics group
       this.physics.add.existing(collectible)
       collectible.body.setAllowGravity(false) // Float in place
+      collectible.body.setImmovable(true) // Don't move from collisions
+      collectible.body.setVelocity(0, 0) // Ensure no movement
       this.collectiblesGroup.add(collectible)
 
       // Store name for reference
