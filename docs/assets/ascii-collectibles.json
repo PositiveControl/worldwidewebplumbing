@@ -1,0 +1,110 @@
+{
+  "collectibles": {
+    "ruby": {
+      "art": [
+        " /\\ ",
+        "<  >",
+        " \\/ "
+      ],
+      "color": "#FF0066",
+      "category": "language",
+      "name": "Ruby"
+    },
+    "javascript": {
+      "art": [
+        "┌────┐",
+        "│ JS │",
+        "└────┘"
+      ],
+      "color": "#F7DF1E",
+      "category": "language",
+      "name": "JavaScript"
+    },
+    "docker": {
+      "art": [
+        "┌───┐",
+        "│ ≡ │",
+        "└───┘"
+      ],
+      "color": "#2496ED",
+      "category": "tool",
+      "name": "Docker"
+    },
+    "git": {
+      "art": [
+        "  |  ",
+        " ─┼─ ",
+        "  |  "
+      ],
+      "color": "#F05032",
+      "category": "tool",
+      "name": "Git"
+    },
+    "database": {
+      "art": [
+        "╔═══╗",
+        "║ ⚊ ║",
+        "╚═══╝"
+      ],
+      "color": "#336791",
+      "category": "technology",
+      "name": "Database"
+    },
+    "react": {
+      "art": [
+        "     ",
+        "< ⚛ >",
+        "     "
+      ],
+      "color": "#61DAFB",
+      "category": "framework",
+      "name": "React"
+    },
+    "cloud": {
+      "art": [
+        " ≈≈≈ ",
+        "(   )",
+        " ≈≈≈ "
+      ],
+      "color": "#FF9900",
+      "category": "infrastructure",
+      "name": "AWS/Cloud"
+    },
+    "rails": {
+      "art": [
+        "╔═╗─╔",
+        "╠╦╝╦║",
+        "╚╩═╩╝"
+      ],
+      "color": "#CC0000",
+      "category": "framework",
+      "name": "Rails"
+    },
+    "api": {
+      "art": [
+        "◄═══►",
+        " API ",
+        "◄═══►"
+      ],
+      "color": "#00FF00",
+      "category": "technology",
+      "name": "REST API"
+    },
+    "test": {
+      "art": [
+        " ✓ ",
+        "[T]",
+        " ✓ "
+      ],
+      "color": "#00FF00",
+      "category": "practice",
+      "name": "Testing"
+    }
+  },
+  "metadata": {
+    "default_width": 5,
+    "default_height": 3,
+    "framerate": 0,
+    "note": "Collectibles typically don't animate, or have subtle pulse"
+  }
+}

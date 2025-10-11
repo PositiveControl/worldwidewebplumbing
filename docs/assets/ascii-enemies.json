@@ -1,0 +1,80 @@
+{
+  "enemies": {
+    "bug_merge_conflict": {
+      "idle": [
+        " /\\ ",
+        "(XX)",
+        " \\/ "
+      ],
+      "color": "#FF0000",
+      "description": "Merge Conflict - annoying bugs that collide with you"
+    },
+    "memory_leak": {
+      "frames": [
+        {
+          "frame": 1,
+          "art": [
+            "~~~~",
+            " || ",
+            " \\/ "
+          ]
+        },
+        {
+          "frame": 2,
+          "art": [
+            "~~~~",
+            " || ",
+            "  v "
+          ]
+        }
+      ],
+      "color": "#00FFFF",
+      "description": "Memory Leak - drips and slows you down"
+    },
+    "tech_debt": {
+      "idle": [
+        "╔══╗",
+        "║XX║",
+        "╚══╝"
+      ],
+      "color": "#AA5500",
+      "description": "Tech Debt - rusty, heavy obstacles"
+    },
+    "production_fire": {
+      "frames": [
+        {
+          "frame": 1,
+          "art": [
+            " /^\\ ",
+            "|~~~|",
+            " \\|/ "
+          ]
+        },
+        {
+          "frame": 2,
+          "art": [
+            " /~\\ ",
+            "|^^^|",
+            " \\|/ "
+          ]
+        }
+      ],
+      "color": "#FF6600",
+      "description": "Production Fire - deadly, avoid at all costs!"
+    },
+    "broken_build": {
+      "idle": [
+        " ___ ",
+        "|! !|",
+        "|___|"
+      ],
+      "color": "#FF0000",
+      "description": "Broken Build - blocks your path"
+    }
+  },
+  "metadata": {
+    "default_width": 5,
+    "default_height": 3,
+    "framerate": 8
+  }
+}

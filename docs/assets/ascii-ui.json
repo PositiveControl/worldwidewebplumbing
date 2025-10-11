@@ -1,0 +1,110 @@
+{
+  "ui": {
+    "health": {
+      "full": "♥",
+      "empty": "♡",
+      "color_full": "#FF0000",
+      "color_empty": "#444444"
+    },
+    "menu_button": {
+      "normal": [
+        "┌────────────┐",
+        "│   START    │",
+        "└────────────┘"
+      ],
+      "hover": [
+        "╔════════════╗",
+        "║ ▶ START ◀  ║",
+        "╚════════════╝"
+      ],
+      "width": 14,
+      "height": 3
+    },
+    "inventory_slot": {
+      "empty": [
+        "┌─────┐",
+        "│     │",
+        "└─────┘"
+      ],
+      "filled": [
+        "┌─────┐",
+        "│ {X} │",
+        "└─────┘"
+      ],
+      "width": 7,
+      "height": 3,
+      "note": "{X} is replaced with collectible icon"
+    },
+    "progress_bar": {
+      "template": "[{filled}{empty}] {percent}%",
+      "filled_char": "█",
+      "empty_char": "░",
+      "bar_length": 10,
+      "color_filled": "#00FF00",
+      "color_empty": "#444444"
+    },
+    "icons": {
+      "pause": "║ ║",
+      "play": "▶",
+      "settings": "⚙",
+      "exit": "✕",
+      "back": "◄"
+    },
+    "dialog_box": {
+      "template": [
+        "╔════════════════════════════════════════╗",
+        "║ {text_line_1}                         ║",
+        "║ {text_line_2}                         ║",
+        "║                                        ║",
+        "║              [  OK  ]                  ║",
+        "╚════════════════════════════════════════╝"
+      ],
+      "width": 42,
+      "height": 6
+    },
+    "recruiter_shame": {
+      "message": [
+        "╔═══════════════════════════════════════════╗",
+        "║                                           ║",
+        "║      🤔 You took the shortcut...          ║",
+        "║                                           ║",
+        "║   You skipped 147 bugs and 23 deploys!   ║",
+        "║                                           ║",
+        "║   Missing out on the fun, eh?             ║",
+        "║                                           ║",
+        "║          [ View Resume Anyway ]           ║",
+        "║                                           ║",
+        "╚═══════════════════════════════════════════╝"
+      ],
+      "width": 45,
+      "height": 11,
+      "color": "#FFAA00"
+    },
+    "level_complete": {
+      "banner": [
+        "╔═══════════════════════════════════╗",
+        "║                                   ║",
+        "║        ★  LEVEL COMPLETE  ★       ║",
+        "║                                   ║",
+        "║   Time: {time}s                   ║",
+        "║   Collectibles: {count}/{total}   ║",
+        "║   Deaths: {deaths}                ║",
+        "║                                   ║",
+        "║      [ Continue to Next Level ]   ║",
+        "║                                   ║",
+        "╚═══════════════════════════════════╝"
+      ],
+      "width": 37,
+      "height": 11
+    }
+  },
+  "metadata": {
+    "font_family": "Courier New, monospace",
+    "default_color": "#FFFFFF",
+    "responsive_sizing": {
+      "mobile": "12px",
+      "tablet": "16px",
+      "desktop": "20px"
+    }
+  }
+}

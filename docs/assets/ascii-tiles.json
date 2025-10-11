@@ -1,0 +1,196 @@
+{
+  "tiles": {
+    "pipes": {
+      "horizontal": {
+        "art": "═══════════",
+        "width": 11,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "vertical": {
+        "art": ["║", "║", "║"],
+        "width": 1,
+        "height": 3,
+        "color": "#00FFFF"
+      },
+      "corner_top_left": {
+        "art": "╔",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "corner_top_right": {
+        "art": "╗",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "corner_bottom_left": {
+        "art": "╚",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "corner_bottom_right": {
+        "art": "╝",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "t_junction_down": {
+        "art": "╦",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "t_junction_up": {
+        "art": "╩",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "cross": {
+        "art": "╬",
+        "width": 1,
+        "height": 1,
+        "color": "#00FFFF"
+      },
+      "broken": {
+        "frames": [
+          {
+            "frame": 1,
+            "art": "═══ · ═══"
+          },
+          {
+            "frame": 2,
+            "art": "═══  ·═══"
+          }
+        ],
+        "width": 9,
+        "height": 1,
+        "color": "#00FFFF",
+        "framerate": 4
+      }
+    },
+    "platforms": {
+      "ground": {
+        "art": "████████",
+        "width": 8,
+        "height": 1,
+        "color": "#666666",
+        "solid": true
+      },
+      "platform_left": {
+        "art": "█▀▀▀▀▀▀▀",
+        "width": 8,
+        "height": 1,
+        "color": "#666666",
+        "solid": true
+      },
+      "platform_right": {
+        "art": "▀▀▀▀▀▀▀█",
+        "width": 8,
+        "height": 1,
+        "color": "#666666",
+        "solid": true
+      },
+      "floating": {
+        "art": "▀▀▀▀▀▀▀",
+        "width": 7,
+        "height": 1,
+        "color": "#888888",
+        "solid": true
+      }
+    },
+    "interactive": {
+      "ladder": {
+        "art": [
+          "┃   ┃",
+          "┃─┼─┃",
+          "┃   ┃"
+        ],
+        "width": 5,
+        "height": 3,
+        "color": "#FFFF00",
+        "climbable": true
+      },
+      "checkpoint": {
+        "frames": [
+          {
+            "frame": 1,
+            "art": [
+              "┌─┐",
+              "│●│",
+              "└─┘"
+            ]
+          },
+          {
+            "frame": 2,
+            "art": [
+              "┌─┐",
+              "│○│",
+              "└─┘"
+            ]
+          }
+        ],
+        "width": 3,
+        "height": 3,
+        "color": "#00FF00",
+        "framerate": 2
+      },
+      "exit": {
+        "art": [
+          "╔═══╗",
+          "║▶▶▶║",
+          "╚═══╝"
+        ],
+        "width": 5,
+        "height": 3,
+        "color": "#00FF00"
+      }
+    },
+    "decoration": {
+      "server_rack": {
+        "art": [
+          "┌─┬─┬─┐",
+          "├─┼─┼─┤",
+          "└─┴─┴─┘"
+        ],
+        "width": 7,
+        "height": 3,
+        "color": "#888888"
+      },
+      "terminal": {
+        "art": [
+          "┌─────────┐",
+          "│ $ █     │",
+          "└─────────┘"
+        ],
+        "width": 11,
+        "height": 3,
+        "color": "#00FF00"
+      },
+      "cables": {
+        "art": "≈≈≈≈≈≈≈≈",
+        "width": 8,
+        "height": 1,
+        "color": "#444444"
+      },
+      "warning": {
+        "art": [
+          "┌───┐",
+          "│ ! │",
+          "└───┘"
+        ],
+        "width": 5,
+        "height": 3,
+        "color": "#FFFF00"
+      }
+    }
+  },
+  "metadata": {
+    "tile_unit": "character",
+    "default_color": "#AAAAAA",
+    "note": "Tiles can be repeated or combined to create level layouts"
+  }
+}
