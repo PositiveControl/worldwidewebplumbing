@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  game_session: one
+  level: one
+  event_type: MyString
+  occurred_at: 2025-10-10 22:05:32
+  metadata: MyText
+
+two:
+  game_session: two
+  level: two
+  event_type: MyString
+  occurred_at: 2025-10-10 22:05:32
+  metadata: MyText

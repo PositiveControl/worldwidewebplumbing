@@ -1,0 +1,19 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  title: MyString
+  company: MyString
+  start_date: 2025-10-10
+  end_date: 2025-10-10
+  description: MyText
+  level_order: 1
+  zone_type: MyString
+
+two:
+  title: MyString
+  company: MyString
+  start_date: 2025-10-10
+  end_date: 2025-10-10
+  description: MyText
+  level_order: 1
+  zone_type: MyString
