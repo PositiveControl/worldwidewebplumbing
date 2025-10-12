@@ -182,5 +182,112 @@ try {
   process.exit(1)
 }
 
+// Test 5: Moving enemies must have distinct frames (Bug found 2025-10-12)
+console.log('Test 5: Moving enemies must have distinct animation frames')
+try {
+  const manager = new EnemyManager(
+    mockScene,
+    mockGround,
+    mockPlatforms,
+    mockSoundManager
+  )
+
+  const movingEnemies = ['bug_merge_conflict', 'memory_leak', 'tech_debt', 'broken_build']
+  const invalidFrames = []
+
+  for (const type of movingEnemies) {
+    const art = manager.enemyArt[type]
+
+    if (art.frames.length < 2) {
+      invalidFrames.push(`${type} has only ${art.frames.length} frame(s)`)
+      continue
+    }
+
+    // Check that frames are actually different
+    if (art.frames[0] === art.frames[1]) {
+      invalidFrames.push(`${type} has duplicate frames`)
+    }
+  }
+
+  if (invalidFrames.length > 0) {
+    throw new Error(`Moving enemies must have distinct frames: ${invalidFrames.join(', ')}`)
+  }
+
+  console.log('  ✅ PASSED: All moving enemies have distinct animation frames\n')
+} catch (error) {
+  console.log(`  ❌ FAILED: ${error.message}\n`)
+  process.exit(1)
+}
+
+// Test 6: Static enemies should have single frame (Bug found 2025-10-12)
+console.log('Test 6: Static enemies (production_fire) should not loop animate')
+try {
+  const manager = new EnemyManager(
+    mockScene,
+    mockGround,
+    mockPlatforms,
+    mockSoundManager
+  )
+
+  const staticEnemies = ['production_fire']
+  const invalidStatic = []
+
+  for (const type of staticEnemies) {
+    const art = manager.enemyArt[type]
+
+    if (art.frames.length > 1) {
+      // Check if frames are duplicates (which causes unnecessary animation)
+      const uniqueFrames = new Set(art.frames)
+      if (uniqueFrames.size === 1) {
+        invalidStatic.push(`${type} has duplicate frames causing loop animation`)
+      } else {
+        invalidStatic.push(`${type} should be static but has ${art.frames.length} different frames`)
+      }
+    }
+  }
+
+  if (invalidStatic.length > 0) {
+    throw new Error(`Static enemies incorrectly configured: ${invalidStatic.join(', ')}`)
+  }
+
+  console.log('  ✅ PASSED: Static enemies configured correctly\n')
+} catch (error) {
+  console.log(`  ❌ FAILED: ${error.message}\n`)
+  process.exit(1)
+}
+
+// Test 7: All enemies should have unique visual appearance
+console.log('Test 7: All enemies must have unique visual appearance')
+try {
+  const manager = new EnemyManager(
+    mockScene,
+    mockGround,
+    mockPlatforms,
+    mockSoundManager
+  )
+
+  const appearances = new Map()
+  const duplicates = []
+
+  for (const [type, art] of Object.entries(manager.enemyArt)) {
+    const appearance = art.frames[0] // Use first frame as identifier
+
+    if (appearances.has(appearance)) {
+      duplicates.push(`${type} shares appearance with ${appearances.get(appearance)}`)
+    } else {
+      appearances.set(appearance, type)
+    }
+  }
+
+  if (duplicates.length > 0) {
+    throw new Error(`Enemies must have unique sprites: ${duplicates.join(', ')}`)
+  }
+
+  console.log('  ✅ PASSED: All enemies have unique visual appearance\n')
+} catch (error) {
+  console.log(`  ❌ FAILED: ${error.message}\n`)
+  process.exit(1)
+}
+
 console.log('✅ All regression tests passed!')
 console.log('=' .repeat(60))

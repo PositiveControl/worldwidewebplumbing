@@ -21,29 +21,44 @@ export class EnemyManager {
     this.collisionCallbacks = []
 
     // Enemy art definitions (keys must match database enemy types)
+    // NOTE: Frames must be distinct for animation to work correctly
     this.enemyArt = {
       "bug_merge_conflict": {
-        frames: [" o\n/|\\\n/ \\", " o\n<|>\n/ \\"],
-        color: "#00FF00",
+        frames: [
+          " /\\ \n(XX)\n \\/ ",
+          " /\\ \n(><)\n \\/ "
+        ],
+        color: "#FF0000",
         speed: 50
       },
       "memory_leak": {
-        frames: ["~~~~~\n█████\n~~~~~", "~~~~~\n▓▓▓▓▓\n~~~~~"],
-        color: "#FF00FF",
+        frames: [
+          "~~~~\n || \n \\/ ",
+          "~~~~\n || \n  v "
+        ],
+        color: "#00FFFF",
         speed: 30
       },
       "tech_debt": {
-        frames: ["╔═══╗\n║$$$║\n╚═══╝", "╔═══╗\n║💰💰║\n╚═══╝"],
-        color: "#FFFF00",
+        frames: [
+          "╔══╗\n║XX║\n╚══╝",
+          "╔══╗\n║><║\n╚══╝"
+        ],
+        color: "#AA5500",
         speed: 40
       },
       "production_fire": {
-        frames: [" ^^ \n>🔥<\n ^^ ", " ^^ \n>🔥<\n ^^ "],
+        frames: [
+          " ^^ \n>🔥<\n ^^ "
+        ],
         color: "#FF4500",
         speed: 60
       },
       "broken_build": {
-        frames: ["╔══╗\n║❌║\n╚══╝", "╔══╗\n║✖✖║\n╚══╝"],
+        frames: [
+          " ___ \n|! !|\n|___|",
+          " ___ \n|!!!|\n|___|"
+        ],
         color: "#FF0000",
         speed: 35
       }
