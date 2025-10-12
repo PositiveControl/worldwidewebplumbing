@@ -1,5 +1,6 @@
 import * as Phaser from "phaser"
 import { SoundManager } from "game/utils/SoundManager"
+import { SeededRandom } from "game/utils/SeededRandom"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -8,6 +9,10 @@ export class LevelScene extends Phaser.Scene {
 
   init(data) {
     this.levelId = data.levelId || 1
+    // Use provided seed or generate new one
+    this.levelSeed = data.seed || Math.floor(Math.random() * 1000000)
+    this.rng = new SeededRandom(this.levelSeed)
+    console.log(`🎲 Level ${this.levelId} seed: ${this.levelSeed}`)
   }
 
   async create() {
@@ -83,7 +88,7 @@ export class LevelScene extends Phaser.Scene {
     this.platformPositions = [] // Store for collectible placement
 
     const platformArt = "═══════════"
-    const platformCount = 2 + Math.floor(Math.random() * 6) // 2-7 platforms
+    const platformCount = this.rng.nextInt(2, 8) // 2-7 platforms
     const spacing = (width - 200) / (platformCount + 1) // Distribute across screen
 
     for (let i = 0; i < platformCount; i++) {
@@ -91,7 +96,7 @@ export class LevelScene extends Phaser.Scene {
       const x = 100 + spacing * (i + 1)
 
       // Y position: random height between 100-250 units above ground (all reachable)
-      const y = height - (100 + Math.random() * 150)
+      const y = height - (100 + this.rng.nextFloat(0, 150))
 
       const platform = this.add.text(x, y, platformArt, {
         fontFamily: "Courier New, monospace",
@@ -208,24 +213,24 @@ export class LevelScene extends Phaser.Scene {
       }
 
       let x, y
-      const placementType = Math.random()
+      const placementType = this.rng.next()
 
       if (placementType < 0.3 || this.platformPositions.length === 0) {
         // 30% chance: Place on ground level (or always if no platforms)
-        x = 100 + Math.random() * (width - 200)
-        y = groundY - 60 - Math.random() * 40 // 60-100 units above ground
+        x = 100 + this.rng.nextFloat(0, width - 200)
+        y = groundY - 60 - this.rng.nextFloat(0, 40) // 60-100 units above ground
         console.log(`💎 ${name} placed on GROUND at x=${x}, y=${y}`)
 
       } else if (placementType < 0.7) {
         // 40% chance: Place near a random platform
-        const platform = this.platformPositions[Math.floor(Math.random() * this.platformPositions.length)]
+        const platform = this.rng.choice(this.platformPositions)
 
         // Above or below platform (within jump reach ~80 units)
-        const aboveOrBelow = Math.random() > 0.5 ? -1 : 1
-        const verticalOffset = 40 + Math.random() * 40 // 40-80 units away
+        const aboveOrBelow = this.rng.nextBoolean() ? -1 : 1
+        const verticalOffset = 40 + this.rng.nextFloat(0, 40) // 40-80 units away
 
         // Horizontal offset from platform
-        const horizontalOffset = (Math.random() - 0.5) * 100 // -50 to +50
+        const horizontalOffset = this.rng.nextFloat(-50, 50)
 
         x = platform.x + horizontalOffset
         y = platform.y + (aboveOrBelow * verticalOffset)
@@ -234,24 +239,24 @@ export class LevelScene extends Phaser.Scene {
       } else {
         // 30% chance: Place between two platforms (if we have 2+)
         if (this.platformPositions.length >= 2) {
-          const idx1 = Math.floor(Math.random() * this.platformPositions.length)
-          let idx2 = Math.floor(Math.random() * this.platformPositions.length)
+          const idx1 = this.rng.nextInt(0, this.platformPositions.length)
+          let idx2 = this.rng.nextInt(0, this.platformPositions.length)
           while (idx2 === idx1 && this.platformPositions.length > 1) {
-            idx2 = Math.floor(Math.random() * this.platformPositions.length)
+            idx2 = this.rng.nextInt(0, this.platformPositions.length)
           }
 
           const platform1 = this.platformPositions[idx1]
           const platform2 = this.platformPositions[idx2]
 
           // Midpoint between platforms
-          x = (platform1.x + platform2.x) / 2 + (Math.random() - 0.5) * 50
-          y = (platform1.y + platform2.y) / 2 + (Math.random() - 0.5) * 60
+          x = (platform1.x + platform2.x) / 2 + this.rng.nextFloat(-25, 25)
+          y = (platform1.y + platform2.y) / 2 + this.rng.nextFloat(-30, 30)
 
           console.log(`💎 ${name} placed BETWEEN platforms at x=${x}, y=${y}`)
         } else {
           // Fallback to ground if not enough platforms
-          x = 100 + Math.random() * (width - 200)
-          y = groundY - 60 - Math.random() * 40
+          x = 100 + this.rng.nextFloat(0, width - 200)
+          y = groundY - 60 - this.rng.nextFloat(0, 40)
           console.log(`💎 ${name} placed on GROUND (fallback) at x=${x}, y=${y}`)
         }
       }
@@ -538,6 +543,7 @@ export class LevelScene extends Phaser.Scene {
     // Check if next level exists (we have 5 levels total)
     if (nextLevelId <= 5) {
       console.log(`Loading level ${nextLevelId}...`)
+      // Generate new seed for next level
       this.scene.restart({ levelId: nextLevelId })
     } else {
       // Game complete!
@@ -760,6 +766,7 @@ export class LevelScene extends Phaser.Scene {
 
   createUI() {
     const width = this.cameras.main.width
+    const height = this.cameras.main.height
 
     // Health/Lives
     this.healthText = this.add.text(width - 100, 20, "♥ ♥ ♥", {
@@ -775,6 +782,13 @@ export class LevelScene extends Phaser.Scene {
       fontSize: "14px",
       color: "#FFFF00"
     })
+
+    // Display seed (for debugging/sharing)
+    this.seedText = this.add.text(10, height - 30, `Seed: ${this.levelSeed}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "12px",
+      color: "#666666"
+    }).setDepth(200)
   }
 
   setupControls() {
@@ -787,6 +801,21 @@ export class LevelScene extends Phaser.Scene {
       down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S)
     }
     this.spaceBar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+
+    // Seed replay shortcut (R key)
+    this.rKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R)
+    this.rKey.on('down', () => {
+      const seedInput = prompt(`Enter seed to replay (current: ${this.levelSeed}):`)
+      if (seedInput !== null && seedInput.trim() !== '') {
+        const newSeed = parseInt(seedInput.trim())
+        if (!isNaN(newSeed)) {
+          console.log(`🔄 Restarting level with seed: ${newSeed}`)
+          this.scene.restart({ levelId: this.levelId, seed: newSeed })
+        } else {
+          console.warn('Invalid seed - must be a number')
+        }
+      }
+    })
 
     // Touch/mobile controls
     this.input.on("pointerdown", (pointer) => {
