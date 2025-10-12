@@ -20,29 +20,29 @@ export class EnemyManager {
     this.enemiesGroup = null
     this.collisionCallbacks = []
 
-    // Enemy art definitions
+    // Enemy art definitions (keys must match database enemy types)
     this.enemyArt = {
-      "Bug": {
+      "bug_merge_conflict": {
         frames: [" o\n/|\\\n/ \\", " o\n<|>\n/ \\"],
         color: "#00FF00",
         speed: 50
       },
-      "Memory Leak": {
+      "memory_leak": {
         frames: ["~~~~~\n█████\n~~~~~", "~~~~~\n▓▓▓▓▓\n~~~~~"],
         color: "#FF00FF",
         speed: 30
       },
-      "Tech Debt": {
+      "tech_debt": {
         frames: ["╔═══╗\n║$$$║\n╚═══╝", "╔═══╗\n║💰💰║\n╚═══╝"],
         color: "#FFFF00",
         speed: 40
       },
-      "Fire": {
+      "production_fire": {
         frames: [" ^^ \n>🔥<\n ^^ ", " ^^ \n>🔥<\n ^^ "],
         color: "#FF4500",
         speed: 60
       },
-      "Broken Build": {
+      "broken_build": {
         frames: ["╔══╗\n║❌║\n╚══╝", "╔══╗\n║✖✖║\n╚══╝"],
         color: "#FF0000",
         speed: 35
