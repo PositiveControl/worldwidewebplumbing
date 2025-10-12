@@ -26,3 +26,6 @@ pin "game/entities/PlayerController", to: "game/entities/PlayerController.js"
 # Managers
 pin "game/managers/CollectibleManager", to: "game/managers/CollectibleManager.js"
 pin "game/managers/EnemyManager", to: "game/managers/EnemyManager.js"
+
+# UI
+pin "game/ui/UIManager", to: "game/ui/UIManager.js"

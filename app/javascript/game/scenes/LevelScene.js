@@ -5,6 +5,7 @@ import { PlatformGenerator } from "game/generators/PlatformGenerator"
 import { CollectibleManager } from "game/managers/CollectibleManager"
 import { EnemyManager } from "game/managers/EnemyManager"
 import { PlayerController } from "game/entities/PlayerController"
+import { UIManager } from "game/ui/UIManager"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -138,9 +139,10 @@ export class LevelScene extends Phaser.Scene {
   }
 
   updateCollectiblesUI() {
-    const collected = this.collectibleManager.collectedCount
-    const total = this.collectibleManager.totalCount
-    this.collectiblesText.setText(`Items: ${collected}/${total}`)
+    this.uiManager.updateCollectibles(
+      this.collectibleManager.collectedCount,
+      this.collectibleManager.totalCount
+    )
   }
 
   spawnExitDoor() {
@@ -230,48 +232,10 @@ export class LevelScene extends Phaser.Scene {
   }
 
   showLevelComplete() {
-    const width = this.cameras.main.width
-    const height = this.cameras.main.height
-
-    // Dim background
-    const overlay = this.add.rectangle(0, 0, width, height, 0x000000, 0.8)
-      .setOrigin(0)
-      .setDepth(100)
-
-    // Level complete text
-    const completeText = this.add.text(width / 2, height / 2 - 50, "LEVEL COMPLETE!", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "32px",
-      color: "#00FF00"
-    }).setOrigin(0.5).setDepth(101)
-
-    // Stats
-    const statsText = this.add.text(width / 2, height / 2 + 20,
-      `Items Collected: ${this.collectedCount}/${this.levelData.config?.collectibles?.length || 0}`, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#FFFF00"
-    }).setOrigin(0.5).setDepth(101)
-
-    // Next level button
-    const nextButton = this.add.text(width / 2, height / 2 + 80, "▶ NEXT LEVEL", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "20px",
-      color: "#00FFFF",
-      backgroundColor: "#222222",
-      padding: { x: 20, y: 10 }
-    }).setOrigin(0.5).setDepth(101).setInteractive()
-
-    nextButton.on('pointerover', () => {
-      nextButton.setColor("#FFFF00")
-    })
-
-    nextButton.on('pointerout', () => {
-      nextButton.setColor("#00FFFF")
-    })
-
-    nextButton.on('pointerdown', () => {
-      this.loadNextLevel()
+    this.uiManager.showLevelComplete({
+      collected: this.collectibleManager.collectedCount,
+      total: this.collectibleManager.totalCount,
+      onNextLevel: () => this.loadNextLevel()
     })
   }
 
@@ -291,17 +255,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   showGameComplete() {
-    const width = this.cameras.main.width
-    const height = this.cameras.main.height
-
-    this.add.text(width / 2, height / 2, "GAME COMPLETE!\n\nThanks for playing!", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "24px",
-      color: "#00FF00",
-      align: "center"
-    }).setOrigin(0.5).setDepth(102)
-
-    // TODO: Show resume data / portfolio
+    this.uiManager.showGameComplete()
   }
 
   createEnemies() {
@@ -330,38 +284,22 @@ export class LevelScene extends Phaser.Scene {
   }
 
   updateHealthUI() {
-    const health = this.playerController.getHealth()
-    const maxHealth = this.playerController.getMaxHealth()
-    const hearts = "♥ ".repeat(health)
-    const empty = "♡ ".repeat(maxHealth - health)
-    this.healthText.setText(hearts + empty)
+    this.uiManager.updateHealth(
+      this.playerController.getHealth(),
+      this.playerController.getMaxHealth()
+    )
   }
 
   createUI() {
-    const width = this.cameras.main.width
-    const height = this.cameras.main.height
+    // Initialize UIManager
+    this.uiManager = new UIManager(this)
 
-    // Health/Lives
-    this.healthText = this.add.text(width - 100, 20, "♥ ♥ ♥", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#FF0000"
+    // Create UI elements
+    this.uiManager.create({
+      levelSeed: this.levelSeed,
+      totalCollectibles: this.levelData.config?.collectibles?.length || 0,
+      maxHealth: this.playerController.getMaxHealth()
     })
-
-    // Collectibles counter
-    const total = this.levelData.config?.collectibles?.length || 0
-    this.collectiblesText = this.add.text(width - 100, 50, `Items: 0/${total}`, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "14px",
-      color: "#FFFF00"
-    })
-
-    // Display seed (for debugging/sharing)
-    this.seedText = this.add.text(10, height - 30, `Seed: ${this.levelSeed}`, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "12px",
-      color: "#666666"
-    }).setDepth(200)
   }
 
   setupControls() {
