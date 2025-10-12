@@ -604,14 +604,66 @@ LevelScene becomes a thin integration layer - test manager coordination.
 
 ---
 
+## Future Features (Post-Refactor)
+
+These features will be implemented **after** the refactoring is complete, leveraging the new modular architecture:
+
+### 1. Enemy Legend System
+**Description**: Display enemy types with descriptions/stats
+**Suggested Location**: UIManager or new LegendManager
+**Features**:
+- Show all enemy types encountered
+- Display enemy characteristics (speed, behavior)
+- Visual reference for each enemy sprite
+- Unlock as enemies are encountered
+
+### 2. Skill Legend System
+**Description**: Display available skills/abilities with descriptions
+**Suggested Location**: UIManager or new SkillManager
+**Features**:
+- List all possible skills in game
+- Show skill descriptions and effects
+- Track which skills are acquired vs. locked
+- Visual icons for each skill
+
+### 3. Acquired Skills Display
+**Description**: Show player's current skills during gameplay
+**Suggested Location**: UIManager
+**Features**:
+- Icon bar showing active skills
+- Highlight newly acquired skills
+- Show skill cooldowns/usage
+- Persistent skill list across levels
+
+### 4. Encountered Enemies Display
+**Description**: Track and display enemies the player has encountered
+**Suggested Location**: UIManager or new CollectionManager
+**Features**:
+- Icon collection showing defeated enemy types
+- Track first encounter per enemy type
+- Display enemy bestiary/codex
+- Unlock descriptions after first encounter
+- Show encounter count per enemy type
+
+**Implementation Notes**:
+- Will likely require new backend models (PlayerSkill, EnemyEncounter)
+- Should integrate with existing UIManager
+- May need new scene for viewing legends/bestiary
+- Consider using localStorage for client-side tracking
+- Animation/notification system for new unlocks
+
+---
+
 ## Next Steps
 
 1. ✅ Review and approve plan
-2. ⬜ Create feature branch: `refactor/levelscene-extraction`
-3. ⬜ Update importmap.rb with new modules
-4. ⬜ Start Phase 1: Extract PlatformGenerator
-5. ⬜ Test and validate
-6. ⬜ Continue through phases
+2. ✅ Create feature branch: `refactor/levelscene-extraction`
+3. ✅ Update importmap.rb with new modules
+4. ✅ Phase 1 Complete: Extract PlatformGenerator, CollectibleManager, EnemyManager
+5. ⬜ Phase 2: Extract PlayerController, UIManager, LevelFlowManager
+6. ⬜ Phase 3: Extract InputController
+7. ⬜ Phase 4: Refactor LevelScene orchestration
+8. ⬜ Implement future features (legends, skills, encounters)
 
 ---
 

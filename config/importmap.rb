@@ -20,6 +20,9 @@ pin "game/utils/SeededRandom", to: "game/utils/SeededRandom.js"
 # Generators
 pin "game/generators/PlatformGenerator", to: "game/generators/PlatformGenerator.js"
 
+# Entities
+pin "game/entities/PlayerController", to: "game/entities/PlayerController.js"
+
 # Managers
 pin "game/managers/CollectibleManager", to: "game/managers/CollectibleManager.js"
 pin "game/managers/EnemyManager", to: "game/managers/EnemyManager.js"

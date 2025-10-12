@@ -4,6 +4,7 @@ import { SeededRandom } from "game/utils/SeededRandom"
 import { PlatformGenerator } from "game/generators/PlatformGenerator"
 import { CollectibleManager } from "game/managers/CollectibleManager"
 import { EnemyManager } from "game/managers/EnemyManager"
+import { PlayerController } from "game/entities/PlayerController"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -22,8 +23,6 @@ export class LevelScene extends Phaser.Scene {
     console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
 
     // Initialize tracking
-    this.playerHealth = 3
-    this.isInvulnerable = false
     this.exitDoor = null
     this.levelComplete = false
 
@@ -96,42 +95,19 @@ export class LevelScene extends Phaser.Scene {
   }
 
   createPlayer() {
-    const width = this.cameras.main.width
-    const height = this.cameras.main.height
-
-    // Player animation frames
-    this.playerFrames = {
-      idle: " _O_ \n /|\\ \n / \\ ",
-      walk1: " _O_ \n /|\\ \n /> \\ ",
-      walk2: " _O_ \n /|\\ \n / \\ ",
-      walk3: " _O_ \n /|\\ \n / <\\",
-      jump: "  O  \n /|\\ \n / \\ ",
-      death: "  x  \n /|\\ \n / \\ "
-    }
-
-    this.player = this.add.text(100, height - 150, this.playerFrames.idle, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#00FF00"
+    // Initialize PlayerController
+    this.playerController = new PlayerController(this, this.soundManager, {
+      startY: this.cameras.main.height - 150
     })
 
-    // Enable physics
-    this.physics.add.existing(this.player)
-    this.player.body.setCollideWorldBounds(true)
-    // Tighter hitbox - only the visible character area
-    this.player.body.setSize(30, 45)
-    this.player.body.setOffset(5, 5) // Center the hitbox on the character
+    // Create player sprite
+    this.playerController.create()
 
-    // Collide with ground and platforms
-    this.physics.add.collider(this.player, this.ground)
-    this.physics.add.collider(this.player, this.platforms)
+    // Setup collisions with world objects
+    this.playerController.setupCollisions(this.ground, this.platforms)
 
-    // Animation state
-    this.playerAnimState = 'idle'
-    this.walkFrameIndex = 0
-    this.walkFrameTimer = 0
-
-    console.log("✓ Player created")
+    // Keep reference to sprite for backward compatibility
+    this.player = this.playerController.getSprite()
   }
 
   createCollectibles() {
@@ -343,52 +319,21 @@ export class LevelScene extends Phaser.Scene {
 
     // Setup collision with player
     this.enemyManager.setupCollision(this.player, (player, enemy) => {
-      if (!this.isInvulnerable) {
+      if (!this.playerController.getIsInvulnerable()) {
         this.enemyManager.handleCollision(player, enemy, () => {
-          // Take damage
-          this.playerHealth--
+          // Take damage through PlayerController
+          this.playerController.takeDamage()
           this.updateHealthUI()
-
-          // Invulnerability frames with flicker
-          this.isInvulnerable = true
-          this.tweens.add({
-            targets: this.player,
-            alpha: 0.3,
-            duration: 100,
-            yoyo: true,
-            repeat: 9,
-            onComplete: () => {
-              this.isInvulnerable = false
-              this.player.setAlpha(1)
-            }
-          })
-
-          // Check for death
-          if (this.playerHealth <= 0) {
-            this.playerDeath()
-          }
         })
       }
     })
   }
 
-  playerDeath() {
-    console.log("💀 Player died!")
-
-    // Play death sound
-    this.soundManager.playDeath()
-
-    // TODO: Implement respawn or game over
-    this.playerHealth = 3
-    this.updateHealthUI()
-
-    // Respawn at start
-    this.player.setPosition(100, this.cameras.main.height - 150)
-  }
-
   updateHealthUI() {
-    const hearts = "♥ ".repeat(this.playerHealth)
-    const empty = "♡ ".repeat(3 - this.playerHealth)
+    const health = this.playerController.getHealth()
+    const maxHealth = this.playerController.getMaxHealth()
+    const hearts = "♥ ".repeat(health)
+    const empty = "♡ ".repeat(maxHealth - health)
     this.healthText.setText(hearts + empty)
   }
 
@@ -457,85 +402,26 @@ export class LevelScene extends Phaser.Scene {
     console.log("✓ Controls setup")
   }
 
-  updatePlayerAnimation(isMoving, delta) {
-    if (!this.player || !this.player.body) return
-
-    let newFrame = this.playerFrames.idle
-
-    // Check if jumping (not on ground)
-    if (!this.player.body.touching.down) {
-      newFrame = this.playerFrames.jump
-      this.playerAnimState = 'jump'
-    }
-    // Check if walking
-    else if (isMoving) {
-      // Cycle through walk frames
-      this.walkFrameTimer += delta
-
-      if (this.walkFrameTimer >= 150) { // Change frame every 150ms
-        this.walkFrameTimer = 0
-        this.walkFrameIndex = (this.walkFrameIndex + 1) % 3
-      }
-
-      // Select walk frame
-      if (this.walkFrameIndex === 0) {
-        newFrame = this.playerFrames.walk1
-      } else if (this.walkFrameIndex === 1) {
-        newFrame = this.playerFrames.walk2
-      } else {
-        newFrame = this.playerFrames.walk3
-      }
-
-      this.playerAnimState = 'walk'
-    }
-    // Idle
-    else {
-      newFrame = this.playerFrames.idle
-      this.playerAnimState = 'idle'
-      this.walkFrameIndex = 0
-      this.walkFrameTimer = 0
-    }
-
-    // Update player sprite if frame changed
-    if (this.player.text !== newFrame) {
-      this.player.setText(newFrame)
-    }
-  }
-
   update(time, delta) {
     if (!this.player || !this.player.body || !this.cursors) return
 
     // Don't allow movement if level is complete
     if (this.levelComplete) {
-      this.player.body.setVelocity(0, 0)
+      this.playerController.stopMovement()
       return
     }
 
-    // Player movement
-    const speed = 200
-    let isMoving = false
-
-    if (this.cursors.left.isDown || this.wasd.left.isDown) {
-      this.player.body.setVelocityX(-speed)
-      isMoving = true
-    } else if (this.cursors.right.isDown || this.wasd.right.isDown) {
-      this.player.body.setVelocityX(speed)
-      isMoving = true
-    } else {
-      this.player.body.setVelocityX(0)
+    // Gather input state
+    const input = {
+      left: this.cursors.left.isDown || this.wasd.left.isDown,
+      right: this.cursors.right.isDown || this.wasd.right.isDown,
+      jump: this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown
     }
 
-    // Jump
-    if ((this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown)
-        && this.player.body.touching.down) {
-      this.player.body.setVelocityY(-400)
-      this.soundManager.playJump()
-    }
+    // Handle player movement and animation through PlayerController
+    const isMoving = this.playerController.handleMovement(input)
+    this.playerController.updateAnimation(isMoving, delta)
 
-    // Update player animation
-    this.updatePlayerAnimation(isMoving, delta)
-
-    // Enemy AI - patrol left-right
     // Update enemies (AI and animation)
     if (this.enemyManager) {
       this.enemyManager.update(delta)
