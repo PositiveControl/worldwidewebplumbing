@@ -1,4 +1,5 @@
 import * as Phaser from "phaser"
+import { SoundManager } from "game/utils/SoundManager"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +21,12 @@ export class LevelScene extends Phaser.Scene {
     this.isInvulnerable = false
     this.exitDoor = null
     this.levelComplete = false
+
+    // Initialize sound manager
+    if (!this.registry.get("soundManager")) {
+      this.registry.set("soundManager", new SoundManager())
+    }
+    this.soundManager = this.registry.get("soundManager")
 
     // Load level data from API
     await this.loadLevelData()
@@ -70,16 +77,53 @@ export class LevelScene extends Phaser.Scene {
 
     // Enable physics on ground
     this.physics.add.existing(this.ground, true) // true = static body
+
+    // Create platforms
+    this.platforms = this.physics.add.staticGroup()
+
+    // Platform visual: ASCII pipes/platforms
+    const platformArt = "═══════════"
+
+    // Add 3 platforms at different heights and positions
+    const platform1 = this.add.text(200, height - 200, platformArt, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#888888"
+    })
+    this.platforms.add(platform1)
+
+    const platform2 = this.add.text(400, height - 280, platformArt, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#888888"
+    })
+    this.platforms.add(platform2)
+
+    const platform3 = this.add.text(600, height - 200, platformArt, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#888888"
+    })
+    this.platforms.add(platform3)
+
+    console.log("✓ Platforms created")
   }
 
   createPlayer() {
     const width = this.cameras.main.width
     const height = this.cameras.main.height
 
-    // ASCII player sprite
-    const playerArt = " _O_ \n /|\\ \n / \\ "
+    // Player animation frames
+    this.playerFrames = {
+      idle: " _O_ \n /|\\ \n / \\ ",
+      walk1: " _O_ \n /|\\ \n /> \\ ",
+      walk2: " _O_ \n /|\\ \n / \\ ",
+      walk3: " _O_ \n /|\\ \n / <\\",
+      jump: "  O  \n /|\\ \n / \\ ",
+      death: "  x  \n /|\\ \n / \\ "
+    }
 
-    this.player = this.add.text(100, height - 150, playerArt, {
+    this.player = this.add.text(100, height - 150, this.playerFrames.idle, {
       fontFamily: "Courier New, monospace",
       fontSize: "16px",
       color: "#00FF00"
@@ -90,8 +134,14 @@ export class LevelScene extends Phaser.Scene {
     this.player.body.setCollideWorldBounds(true)
     this.player.body.setSize(40, 60)
 
-    // Collide with ground
+    // Collide with ground and platforms
     this.physics.add.collider(this.player, this.ground)
+    this.physics.add.collider(this.player, this.platforms)
+
+    // Animation state
+    this.playerAnimState = 'idle'
+    this.walkFrameIndex = 0
+    this.walkFrameTimer = 0
 
     console.log("✓ Player created")
   }
@@ -243,6 +293,9 @@ export class LevelScene extends Phaser.Scene {
     // Create particle effect
     this.createCollectParticles(collectible.x, collectible.y, collectible.style.color)
 
+    // Play collect sound
+    this.soundManager.playCollect()
+
     // Scale up and fade out collectible before destroying
     this.tweens.add({
       targets: collectible,
@@ -300,6 +353,9 @@ export class LevelScene extends Phaser.Scene {
 
   spawnExitDoor() {
     console.log("🚪 Spawning exit door!")
+
+    // Play door sound
+    this.soundManager.playDoorOpen()
 
     const width = this.cameras.main.width
     const groundY = this.cameras.main.height - 50
@@ -367,6 +423,9 @@ export class LevelScene extends Phaser.Scene {
 
     console.log("🎉 Level complete!")
     this.levelComplete = true
+
+    // Play level complete sound
+    this.soundManager.playLevelComplete()
 
     // Disable player controls
     player.body.setVelocity(0, 0)
@@ -452,25 +511,37 @@ export class LevelScene extends Phaser.Scene {
   createEnemies() {
     console.log("👾 createEnemies called")
 
-    // ASCII art for enemies
+    // ASCII art for enemies with animation frames
     const enemyArt = {
       "bug_merge_conflict": {
-        art: " /\\ \n(XX)\n \\/ ",
+        frames: [
+          " /\\ \n(XX)\n \\/ ",
+          " /\\ \n(><)\n \\/ "
+        ],
         color: "#FF0000",
         speed: 50
       },
       "memory_leak": {
-        art: "~~~~\n || \n \\/ ",
+        frames: [
+          "~~~~\n || \n \\/ ",
+          "~~~~\n || \n  v "
+        ],
         color: "#00FFFF",
         speed: 30
       },
       "tech_debt": {
-        art: "╔══╗\n║XX║\n╚══╝",
+        frames: [
+          "╔══╗\n║XX║\n╚══╝",
+          "╔══╗\n║><║\n╚══╝"
+        ],
         color: "#AA5500",
         speed: 40
       },
       "broken_build": {
-        art: " ___ \n|! !|\n|___|",
+        frames: [
+          " ___ \n|! !|\n|___|",
+          " ___ \n|!!!|\n|___|"
+        ],
         color: "#FF0000",
         speed: 0
       }
@@ -505,7 +576,7 @@ export class LevelScene extends Phaser.Scene {
 
       console.log(`👾 Creating enemy ${type} at x=${x}, y=${y}`)
 
-      const enemy = this.add.text(x, y, enemyData.art, {
+      const enemy = this.add.text(x, y, enemyData.frames[0], {
         fontFamily: "Courier New, monospace",
         fontSize: "14px",
         color: enemyData.color,
@@ -525,10 +596,14 @@ export class LevelScene extends Phaser.Scene {
       enemy.setData("speed", enemyData.speed)
       enemy.setData("direction", 1) // 1 = right, -1 = left
       enemy.setData("type", type)
+      enemy.setData("frames", enemyData.frames)
+      enemy.setData("frameIndex", 0)
+      enemy.setData("frameTimer", 0)
       enemy.body.setVelocityX(enemyData.speed)
 
-      // Collide with ground
+      // Collide with ground and platforms
       this.physics.add.collider(enemy, this.ground)
+      this.physics.add.collider(enemy, this.platforms)
     })
 
     // Set up collision with player (damage)
@@ -551,6 +626,9 @@ export class LevelScene extends Phaser.Scene {
     // Take damage
     this.playerHealth--
     this.updateHealthUI()
+
+    // Play damage sound
+    this.soundManager.playDamage()
 
     // Screen shake
     this.cameras.main.shake(200, 0.01)
@@ -607,6 +685,10 @@ export class LevelScene extends Phaser.Scene {
 
   playerDeath() {
     console.log("💀 Player died!")
+
+    // Play death sound
+    this.soundManager.playDeath()
+
     // TODO: Implement respawn or game over
     this.playerHealth = 3
     this.updateHealthUI()
@@ -656,13 +738,59 @@ export class LevelScene extends Phaser.Scene {
       // Tap to jump
       if (this.player.body.touching.down) {
         this.player.body.setVelocityY(-400)
+        this.soundManager.playJump()
       }
     })
 
     console.log("✓ Controls setup")
   }
 
-  update() {
+  updatePlayerAnimation(isMoving, delta) {
+    if (!this.player || !this.player.body) return
+
+    let newFrame = this.playerFrames.idle
+
+    // Check if jumping (not on ground)
+    if (!this.player.body.touching.down) {
+      newFrame = this.playerFrames.jump
+      this.playerAnimState = 'jump'
+    }
+    // Check if walking
+    else if (isMoving) {
+      // Cycle through walk frames
+      this.walkFrameTimer += delta
+
+      if (this.walkFrameTimer >= 150) { // Change frame every 150ms
+        this.walkFrameTimer = 0
+        this.walkFrameIndex = (this.walkFrameIndex + 1) % 3
+      }
+
+      // Select walk frame
+      if (this.walkFrameIndex === 0) {
+        newFrame = this.playerFrames.walk1
+      } else if (this.walkFrameIndex === 1) {
+        newFrame = this.playerFrames.walk2
+      } else {
+        newFrame = this.playerFrames.walk3
+      }
+
+      this.playerAnimState = 'walk'
+    }
+    // Idle
+    else {
+      newFrame = this.playerFrames.idle
+      this.playerAnimState = 'idle'
+      this.walkFrameIndex = 0
+      this.walkFrameTimer = 0
+    }
+
+    // Update player sprite if frame changed
+    if (this.player.text !== newFrame) {
+      this.player.setText(newFrame)
+    }
+  }
+
+  update(time, delta) {
     if (!this.player || !this.player.body || !this.cursors) return
 
     // Don't allow movement if level is complete
@@ -673,11 +801,14 @@ export class LevelScene extends Phaser.Scene {
 
     // Player movement
     const speed = 200
+    let isMoving = false
 
     if (this.cursors.left.isDown || this.wasd.left.isDown) {
       this.player.body.setVelocityX(-speed)
+      isMoving = true
     } else if (this.cursors.right.isDown || this.wasd.right.isDown) {
       this.player.body.setVelocityX(speed)
+      isMoving = true
     } else {
       this.player.body.setVelocityX(0)
     }
@@ -686,7 +817,11 @@ export class LevelScene extends Phaser.Scene {
     if ((this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown)
         && this.player.body.touching.down) {
       this.player.body.setVelocityY(-400)
+      this.soundManager.playJump()
     }
+
+    // Update player animation
+    this.updatePlayerAnimation(isMoving, delta)
 
     // Enemy AI - patrol left-right
     if (this.enemiesGroup) {
@@ -703,6 +838,21 @@ export class LevelScene extends Phaser.Scene {
         } else if (enemy.body.blocked.left || enemy.x <= 50) {
           enemy.setData("direction", 1)
           enemy.body.setVelocityX(speed)
+        }
+
+        // Update enemy animation
+        const frames = enemy.getData("frames")
+        if (frames && frames.length > 1) {
+          let frameTimer = enemy.getData("frameTimer") + delta
+
+          if (frameTimer >= 300) { // Change frame every 300ms
+            frameTimer = 0
+            const frameIndex = (enemy.getData("frameIndex") + 1) % frames.length
+            enemy.setData("frameIndex", frameIndex)
+            enemy.setText(frames[frameIndex])
+          }
+
+          enemy.setData("frameTimer", frameTimer)
         }
       })
     }
