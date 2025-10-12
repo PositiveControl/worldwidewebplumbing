@@ -184,6 +184,27 @@ export class LevelScene extends Phaser.Scene {
 
       // Store name for reference
       collectible.setData("name", name)
+
+      // Add floating animation
+      this.tweens.add({
+        targets: collectible,
+        y: collectible.y - 10,
+        duration: 1000 + (index * 200), // Stagger animations
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      })
+
+      // Add subtle scale pulse
+      this.tweens.add({
+        targets: collectible,
+        scaleX: 1.1,
+        scaleY: 1.1,
+        duration: 800 + (index * 150),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      })
     })
 
     // Set up collision with player
@@ -202,8 +223,36 @@ export class LevelScene extends Phaser.Scene {
     const name = collectible.getData("name")
     console.log(`✨ Collected: ${name}`)
 
-    // Remove the collectible
-    collectible.destroy()
+    // Visual effect - popup text
+    const popupText = this.add.text(collectible.x, collectible.y - 30, `+${name}!`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "14px",
+      color: "#FFFF00"
+    }).setOrigin(0.5).setDepth(50)
+
+    // Animate popup
+    this.tweens.add({
+      targets: popupText,
+      y: popupText.y - 40,
+      alpha: 0,
+      duration: 800,
+      ease: 'Power2',
+      onComplete: () => popupText.destroy()
+    })
+
+    // Create particle effect
+    this.createCollectParticles(collectible.x, collectible.y, collectible.style.color)
+
+    // Scale up and fade out collectible before destroying
+    this.tweens.add({
+      targets: collectible,
+      scaleX: 2,
+      scaleY: 2,
+      alpha: 0,
+      duration: 300,
+      ease: 'Power2',
+      onComplete: () => collectible.destroy()
+    })
 
     // Update counter
     this.collectedCount++
@@ -216,6 +265,32 @@ export class LevelScene extends Phaser.Scene {
     }
 
     // TODO: Track in analytics
+  }
+
+  createCollectParticles(x, y, color) {
+    // Create simple particle burst using text characters
+    const particles = ['*', '+', '·', '•']
+
+    for (let i = 0; i < 8; i++) {
+      const particle = this.add.text(x, y, particles[i % particles.length], {
+        fontFamily: "Courier New, monospace",
+        fontSize: "12px",
+        color: color
+      }).setOrigin(0.5).setDepth(40)
+
+      const angle = (Math.PI * 2 / 8) * i
+      const distance = 50
+
+      this.tweens.add({
+        targets: particle,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        alpha: 0,
+        duration: 600,
+        ease: 'Power2',
+        onComplete: () => particle.destroy()
+      })
+    }
   }
 
   updateCollectiblesUI() {
@@ -477,13 +552,46 @@ export class LevelScene extends Phaser.Scene {
     this.playerHealth--
     this.updateHealthUI()
 
-    // Invulnerability frames (1 second)
-    this.isInvulnerable = true
-    this.player.setAlpha(0.5) // Visual feedback
+    // Screen shake
+    this.cameras.main.shake(200, 0.01)
 
-    this.time.delayedCall(1000, () => {
-      this.isInvulnerable = false
-      this.player.setAlpha(1)
+    // Flash screen red
+    this.cameras.main.flash(200, 255, 0, 0, false, (camera, progress) => {
+      if (progress === 1) {
+        // Flash complete
+      }
+    })
+
+    // Damage popup
+    const damageText = this.add.text(player.x, player.y - 50, "-1 HP", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#FF0000"
+    }).setOrigin(0.5).setDepth(50)
+
+    this.tweens.add({
+      targets: damageText,
+      y: damageText.y - 30,
+      alpha: 0,
+      duration: 600,
+      ease: 'Power2',
+      onComplete: () => damageText.destroy()
+    })
+
+    // Invulnerability frames (1 second) with flicker
+    this.isInvulnerable = true
+
+    // Create flicker effect
+    this.tweens.add({
+      targets: this.player,
+      alpha: 0.3,
+      duration: 100,
+      yoyo: true,
+      repeat: 9, // Flicker 10 times
+      onComplete: () => {
+        this.isInvulnerable = false
+        this.player.setAlpha(1)
+      }
     })
 
     // Knockback
