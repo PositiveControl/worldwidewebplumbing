@@ -9,51 +9,108 @@ import { PlayerController } from "game/entities/PlayerController"
 import { UIManager } from "game/ui/UIManager"
 import { InputController } from "game/input/InputController"
 
+/**
+ * LevelScene - Main game level orchestrator
+ *
+ * Coordinates all game managers and controllers to run the level.
+ * Responsibilities:
+ * - Initialize and coordinate all managers/controllers
+ * - Load level data from API
+ * - Create game world (ground, platforms)
+ * - Manage game loop (update)
+ */
 export class LevelScene extends Phaser.Scene {
   constructor() {
     super({ key: "LevelScene" })
   }
 
+  /**
+   * Initialize scene with level ID and seed
+   */
   init(data) {
     this.levelId = data.levelId || 1
-    // Use provided seed or generate new one
     this.levelSeed = data.seed || Math.floor(Math.random() * 1000000)
     this.rng = new SeededRandom(this.levelSeed)
     console.log(`🎲 Level ${this.levelId} seed: ${this.levelSeed}`)
   }
 
+  /**
+   * Create scene - main initialization entry point
+   */
   async create() {
     console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
 
-    // Initialize sound manager
+    this.initializeSoundManager()
+    await this.loadLevelData()
+    this.createLevel()
+    this.initializeManagers()
+    this.createCollectibles()
+    this.createEnemies()
+  }
+
+  // ============================================================================
+  // INITIALIZATION
+  // ============================================================================
+
+  /**
+   * Initialize sound manager singleton
+   */
+  initializeSoundManager() {
     if (!this.registry.get("soundManager")) {
       this.registry.set("soundManager", new SoundManager())
     }
     this.soundManager = this.registry.get("soundManager")
-
-    // Load level data from API
-    await this.loadLevelData()
-
-    // Create level
-    this.createLevel()
-    this.createPlayer()
-    this.createUI()
-    this.createLevelFlow()
-    this.createCollectibles()
-    this.createEnemies()
-    this.setupControls()
   }
 
-  createLevelFlow() {
-    // Initialize LevelFlowManager
+  /**
+   * Initialize all managers and controllers
+   */
+  initializeManagers() {
+    // Player
+    this.playerController = new PlayerController(this, this.soundManager, {
+      startY: this.cameras.main.height - 150
+    })
+    this.playerController.create()
+    this.playerController.setupCollisions(this.ground, this.platforms)
+    this.player = this.playerController.getSprite()
+
+    // UI
+    this.uiManager = new UIManager(this)
+    this.uiManager.create({
+      levelSeed: this.levelSeed,
+      totalCollectibles: this.levelData.config?.collectibles?.length || 0,
+      maxHealth: this.playerController.getMaxHealth()
+    })
+
+    // Level Flow
     this.levelFlowManager = new LevelFlowManager(
       this,
       this.player,
       this.soundManager,
       this.uiManager
     )
+
+    // Input
+    this.inputController = new InputController(this)
+    this.inputController.setup()
+    this.setupTouchControls()
   }
 
+  /**
+   * Setup touch/mobile jump controls
+   */
+  setupTouchControls() {
+    this.inputController.onTouchJump((pointer) => {
+      if (this.player.body.touching.down) {
+        this.player.body.setVelocityY(this.playerController.config.jumpPower)
+        this.soundManager.playJump()
+      }
+    })
+  }
+
+  /**
+   * Load level data from API
+   */
   async loadLevelData() {
     try {
       const response = await fetch(`/api/game/levels/${this.levelId}`)
@@ -65,6 +122,13 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
+  // ============================================================================
+  // WORLD CREATION
+  // ============================================================================
+
+  /**
+   * Create level world (background, ground, platforms)
+   */
   createLevel() {
     const width = this.cameras.main.width
     const height = this.cameras.main.height
@@ -104,24 +168,14 @@ export class LevelScene extends Phaser.Scene {
     this.platformPositions = positions
   }
 
-  createPlayer() {
-    // Initialize PlayerController
-    this.playerController = new PlayerController(this, this.soundManager, {
-      startY: this.cameras.main.height - 150
-    })
+  // ============================================================================
+  // ENTITY CREATION
+  // ============================================================================
 
-    // Create player sprite
-    this.playerController.create()
-
-    // Setup collisions with world objects
-    this.playerController.setupCollisions(this.ground, this.platforms)
-
-    // Keep reference to sprite for backward compatibility
-    this.player = this.playerController.getSprite()
-  }
-
+  /**
+   * Create and setup collectibles
+   */
   createCollectibles() {
-    // Initialize CollectibleManager
     this.collectibleManager = new CollectibleManager(
       this,
       this.platformPositions,
@@ -129,18 +183,14 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Create collectibles
     const collectibles = this.levelData.config?.collectibles || []
     this.collectibleManager.create(collectibles)
-
-    // Setup collision with player
     this.collectibleManager.setupCollision(this.player)
 
     // Register collection callback
     this.collectibleManager.onCollect((data) => {
       this.updateCollectiblesUI()
 
-      // Spawn exit door when all collectibles collected
       if (data.isComplete) {
         this.levelFlowManager.spawnExitDoor(
           this.collectibleManager.collectedCount,
@@ -150,16 +200,10 @@ export class LevelScene extends Phaser.Scene {
     })
   }
 
-  updateCollectiblesUI() {
-    this.uiManager.updateCollectibles(
-      this.collectibleManager.collectedCount,
-      this.collectibleManager.totalCount
-    )
-  }
-
-
+  /**
+   * Create and setup enemies
+   */
   createEnemies() {
-    // Initialize EnemyManager
     this.enemyManager = new EnemyManager(
       this,
       this.ground,
@@ -167,7 +211,6 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Create enemies
     const enemies = this.levelData.config?.enemies || []
     this.enemyManager.create(enemies)
 
@@ -175,7 +218,6 @@ export class LevelScene extends Phaser.Scene {
     this.enemyManager.setupCollision(this.player, (player, enemy) => {
       if (!this.playerController.getIsInvulnerable()) {
         this.enemyManager.handleCollision(player, enemy, () => {
-          // Take damage through PlayerController
           this.playerController.takeDamage()
           this.updateHealthUI()
         })
@@ -183,6 +225,23 @@ export class LevelScene extends Phaser.Scene {
     })
   }
 
+  // ============================================================================
+  // UI UPDATES
+  // ============================================================================
+
+  /**
+   * Update collectibles counter UI
+   */
+  updateCollectiblesUI() {
+    this.uiManager.updateCollectibles(
+      this.collectibleManager.collectedCount,
+      this.collectibleManager.totalCount
+    )
+  }
+
+  /**
+   * Update health display UI
+   */
   updateHealthUI() {
     this.uiManager.updateHealth(
       this.playerController.getHealth(),
@@ -190,35 +249,13 @@ export class LevelScene extends Phaser.Scene {
     )
   }
 
-  createUI() {
-    // Initialize UIManager
-    this.uiManager = new UIManager(this)
+  // ============================================================================
+  // GAME LOOP
+  // ============================================================================
 
-    // Create UI elements
-    this.uiManager.create({
-      levelSeed: this.levelSeed,
-      totalCollectibles: this.levelData.config?.collectibles?.length || 0,
-      maxHealth: this.playerController.getMaxHealth()
-    })
-  }
-
-  setupControls() {
-    // Initialize InputController
-    this.inputController = new InputController(this)
-
-    // Setup all controls
-    this.inputController.setup()
-
-    // Register touch jump callback
-    this.inputController.onTouchJump((pointer) => {
-      // Tap to jump
-      if (this.player.body.touching.down) {
-        this.player.body.setVelocityY(-400)
-        this.soundManager.playJump()
-      }
-    })
-  }
-
+  /**
+   * Update game state each frame
+   */
   update(time, delta) {
     if (!this.player || !this.player.body || !this.inputController?.isReady()) return
 
