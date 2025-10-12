@@ -4,6 +4,7 @@ import { SeededRandom } from "game/utils/SeededRandom"
 import { PlatformGenerator } from "game/generators/PlatformGenerator"
 import { CollectibleManager } from "game/managers/CollectibleManager"
 import { EnemyManager } from "game/managers/EnemyManager"
+import { LevelFlowManager } from "game/managers/LevelFlowManager"
 import { PlayerController } from "game/entities/PlayerController"
 import { UIManager } from "game/ui/UIManager"
 
@@ -23,10 +24,6 @@ export class LevelScene extends Phaser.Scene {
   async create() {
     console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
 
-    // Initialize tracking
-    this.exitDoor = null
-    this.levelComplete = false
-
     // Initialize sound manager
     if (!this.registry.get("soundManager")) {
       this.registry.set("soundManager", new SoundManager())
@@ -39,10 +36,21 @@ export class LevelScene extends Phaser.Scene {
     // Create level
     this.createLevel()
     this.createPlayer()
+    this.createUI()
+    this.createLevelFlow()
     this.createCollectibles()
     this.createEnemies()
-    this.createUI()
     this.setupControls()
+  }
+
+  createLevelFlow() {
+    // Initialize LevelFlowManager
+    this.levelFlowManager = new LevelFlowManager(
+      this,
+      this.player,
+      this.soundManager,
+      this.uiManager
+    )
   }
 
   async loadLevelData() {
@@ -133,7 +141,10 @@ export class LevelScene extends Phaser.Scene {
 
       // Spawn exit door when all collectibles collected
       if (data.isComplete) {
-        this.spawnExitDoor()
+        this.levelFlowManager.spawnExitDoor(
+          this.collectibleManager.collectedCount,
+          this.collectibleManager.totalCount
+        )
       }
     })
   }
@@ -145,118 +156,6 @@ export class LevelScene extends Phaser.Scene {
     )
   }
 
-  spawnExitDoor() {
-    console.log("🚪 Spawning exit door!")
-
-    // Play door sound
-    this.soundManager.playDoorOpen()
-
-    const width = this.cameras.main.width
-    const groundY = this.cameras.main.height - 50
-
-    // Exit door ASCII art
-    const doorArt = "╔═══╗\n║>>>║\n╚═══╝"
-
-    // Position at the right side of the level
-    const doorX = width - 100
-    const doorY = groundY - 80
-
-    this.exitDoor = this.add.text(doorX, doorY, doorArt, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "20px",
-      color: "#00FF00",
-      align: "center",
-      backgroundColor: "#000000"
-    }).setOrigin(0.5)
-
-    this.exitDoor.setDepth(15)
-
-    // Add physics
-    this.physics.add.existing(this.exitDoor)
-    this.exitDoor.body.setAllowGravity(false)
-    this.exitDoor.body.setImmovable(true)
-    // Tighter hitbox for door
-    this.exitDoor.body.setSize(40, 45)
-    this.exitDoor.body.setOffset(10, 5)
-
-    // Add overlap detection with player
-    this.physics.add.overlap(
-      this.player,
-      this.exitDoor,
-      this.enterExitDoor,
-      null,
-      this
-    )
-
-    // Add glowing effect with tweens
-    this.tweens.add({
-      targets: this.exitDoor,
-      alpha: { from: 1, to: 0.5 },
-      duration: 500,
-      yoyo: true,
-      repeat: -1
-    })
-
-    // Show message
-    const message = this.add.text(width / 2, 100, "Exit Door Opened!", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "24px",
-      color: "#00FF00"
-    }).setOrigin(0.5)
-
-    // Fade out message after 2 seconds
-    this.time.delayedCall(2000, () => {
-      this.tweens.add({
-        targets: message,
-        alpha: 0,
-        duration: 500,
-        onComplete: () => message.destroy()
-      })
-    })
-  }
-
-  enterExitDoor(player, door) {
-    if (this.levelComplete) return
-
-    console.log("🎉 Level complete!")
-    this.levelComplete = true
-
-    // Play level complete sound
-    this.soundManager.playLevelComplete()
-
-    // Disable player controls
-    player.body.setVelocity(0, 0)
-
-    // Show level complete screen
-    this.showLevelComplete()
-  }
-
-  showLevelComplete() {
-    this.uiManager.showLevelComplete({
-      collected: this.collectibleManager.collectedCount,
-      total: this.collectibleManager.totalCount,
-      onNextLevel: () => this.loadNextLevel()
-    })
-  }
-
-  loadNextLevel() {
-    const nextLevelId = this.levelId + 1
-
-    // Check if next level exists (we have 5 levels total)
-    if (nextLevelId <= 5) {
-      console.log(`Loading level ${nextLevelId}...`)
-      // Generate new seed for next level
-      this.scene.restart({ levelId: nextLevelId })
-    } else {
-      // Game complete!
-      console.log("🎊 Game complete!")
-      this.showGameComplete()
-    }
-  }
-
-  showGameComplete() {
-    this.uiManager.showGameComplete()
-  }
 
   createEnemies() {
     // Initialize EnemyManager
@@ -344,7 +243,7 @@ export class LevelScene extends Phaser.Scene {
     if (!this.player || !this.player.body || !this.cursors) return
 
     // Don't allow movement if level is complete
-    if (this.levelComplete) {
+    if (this.levelFlowManager.getIsComplete()) {
       this.playerController.stopMovement()
       return
     }
