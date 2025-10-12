@@ -18,6 +18,8 @@ export class LevelScene extends Phaser.Scene {
     this.enemiesGroup = null
     this.playerHealth = 3
     this.isInvulnerable = false
+    this.exitDoor = null
+    this.levelComplete = false
 
     // Load level data from API
     await this.loadLevelData()
@@ -207,12 +209,169 @@ export class LevelScene extends Phaser.Scene {
     this.collectedCount++
     this.updateCollectiblesUI()
 
+    // Check if all collectibles collected
+    const totalCollectibles = this.levelData.config?.collectibles?.length || 0
+    if (this.collectedCount >= totalCollectibles) {
+      this.spawnExitDoor()
+    }
+
     // TODO: Track in analytics
   }
 
   updateCollectiblesUI() {
     const total = this.levelData.config?.collectibles?.length || 0
     this.collectiblesText.setText(`Items: ${this.collectedCount}/${total}`)
+  }
+
+  spawnExitDoor() {
+    console.log("🚪 Spawning exit door!")
+
+    const width = this.cameras.main.width
+    const groundY = this.cameras.main.height - 50
+
+    // Exit door ASCII art
+    const doorArt = "╔═══╗\n║>>>║\n╚═══╝"
+
+    // Position at the right side of the level
+    const doorX = width - 100
+    const doorY = groundY - 80
+
+    this.exitDoor = this.add.text(doorX, doorY, doorArt, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "20px",
+      color: "#00FF00",
+      align: "center",
+      backgroundColor: "#000000"
+    }).setOrigin(0.5)
+
+    this.exitDoor.setDepth(15)
+
+    // Add physics
+    this.physics.add.existing(this.exitDoor)
+    this.exitDoor.body.setAllowGravity(false)
+    this.exitDoor.body.setImmovable(true)
+
+    // Add overlap detection with player
+    this.physics.add.overlap(
+      this.player,
+      this.exitDoor,
+      this.enterExitDoor,
+      null,
+      this
+    )
+
+    // Add glowing effect with tweens
+    this.tweens.add({
+      targets: this.exitDoor,
+      alpha: { from: 1, to: 0.5 },
+      duration: 500,
+      yoyo: true,
+      repeat: -1
+    })
+
+    // Show message
+    const message = this.add.text(width / 2, 100, "Exit Door Opened!", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "24px",
+      color: "#00FF00"
+    }).setOrigin(0.5)
+
+    // Fade out message after 2 seconds
+    this.time.delayedCall(2000, () => {
+      this.tweens.add({
+        targets: message,
+        alpha: 0,
+        duration: 500,
+        onComplete: () => message.destroy()
+      })
+    })
+  }
+
+  enterExitDoor(player, door) {
+    if (this.levelComplete) return
+
+    console.log("🎉 Level complete!")
+    this.levelComplete = true
+
+    // Disable player controls
+    player.body.setVelocity(0, 0)
+
+    // Show level complete screen
+    this.showLevelComplete()
+  }
+
+  showLevelComplete() {
+    const width = this.cameras.main.width
+    const height = this.cameras.main.height
+
+    // Dim background
+    const overlay = this.add.rectangle(0, 0, width, height, 0x000000, 0.8)
+      .setOrigin(0)
+      .setDepth(100)
+
+    // Level complete text
+    const completeText = this.add.text(width / 2, height / 2 - 50, "LEVEL COMPLETE!", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "32px",
+      color: "#00FF00"
+    }).setOrigin(0.5).setDepth(101)
+
+    // Stats
+    const statsText = this.add.text(width / 2, height / 2 + 20,
+      `Items Collected: ${this.collectedCount}/${this.levelData.config?.collectibles?.length || 0}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#FFFF00"
+    }).setOrigin(0.5).setDepth(101)
+
+    // Next level button
+    const nextButton = this.add.text(width / 2, height / 2 + 80, "▶ NEXT LEVEL", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "20px",
+      color: "#00FFFF",
+      backgroundColor: "#222222",
+      padding: { x: 20, y: 10 }
+    }).setOrigin(0.5).setDepth(101).setInteractive()
+
+    nextButton.on('pointerover', () => {
+      nextButton.setColor("#FFFF00")
+    })
+
+    nextButton.on('pointerout', () => {
+      nextButton.setColor("#00FFFF")
+    })
+
+    nextButton.on('pointerdown', () => {
+      this.loadNextLevel()
+    })
+  }
+
+  loadNextLevel() {
+    const nextLevelId = this.levelId + 1
+
+    // Check if next level exists (we have 5 levels total)
+    if (nextLevelId <= 5) {
+      console.log(`Loading level ${nextLevelId}...`)
+      this.scene.restart({ levelId: nextLevelId })
+    } else {
+      // Game complete!
+      console.log("🎊 Game complete!")
+      this.showGameComplete()
+    }
+  }
+
+  showGameComplete() {
+    const width = this.cameras.main.width
+    const height = this.cameras.main.height
+
+    this.add.text(width / 2, height / 2, "GAME COMPLETE!\n\nThanks for playing!", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "24px",
+      color: "#00FF00",
+      align: "center"
+    }).setOrigin(0.5).setDepth(102)
+
+    // TODO: Show resume data / portfolio
   }
 
   createEnemies() {
@@ -396,7 +555,13 @@ export class LevelScene extends Phaser.Scene {
   }
 
   update() {
-    if (!this.player) return
+    if (!this.player || !this.player.body || !this.cursors) return
+
+    // Don't allow movement if level is complete
+    if (this.levelComplete) {
+      this.player.body.setVelocity(0, 0)
+      return
+    }
 
     // Player movement
     const speed = 200
@@ -418,6 +583,8 @@ export class LevelScene extends Phaser.Scene {
     // Enemy AI - patrol left-right
     if (this.enemiesGroup) {
       this.enemiesGroup.children.entries.forEach(enemy => {
+        if (!enemy.body) return
+
         const speed = enemy.getData("speed")
         const direction = enemy.getData("direction")
 

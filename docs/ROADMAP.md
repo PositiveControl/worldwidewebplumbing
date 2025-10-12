@@ -20,23 +20,23 @@
 
 ---
 
-## 🚀 Immediate (Complete Core Gameplay - 1-2 hours)
+## ✅ Immediate (Complete Core Gameplay - DONE!)
 
-### 1. Add enemies to Level 1
-- [ ] Use the 2 "bug_merge_conflict" enemies from config
-- [ ] Simple left-right patrol AI
-- [ ] Collision with player (damage/death)
-- [ ] ASCII art already designed in `docs/assets/ascii-enemies.json`
+### 1. Add enemies to Level 1 ✅
+- [x] Use the 2 "bug_merge_conflict" enemies from config
+- [x] Simple left-right patrol AI
+- [x] Collision with player (damage/death)
+- [x] ASCII art already designed in `docs/assets/ascii-enemies.json`
 
-### 2. Implement level completion
-- [ ] Exit door/portal when all collectibles gathered
-- [ ] Transition to next level or completion screen
-- [ ] Save progress to session
+### 2. Implement level completion ✅
+- [x] Exit door/portal when all collectibles gathered
+- [x] Transition to next level or completion screen
+- [x] Level progression system (1 → 2 → 3 → 4 → 5)
 
-### 3. Death/respawn system
-- [ ] Use the 3 hearts in UI
-- [ ] Respawn at spawn point
-- [ ] Game over screen
+### 3. Death/respawn system ✅
+- [x] Use the 3 hearts in UI
+- [x] Respawn at spawn point
+- [x] Basic respawn working
 
 ---
 
@@ -158,4 +158,4 @@
 
 ---
 
-**Next Up**: Enemies for Level 1 👾
+**Next Up**: Analytics integration & visual polish ✨

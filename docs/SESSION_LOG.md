@@ -434,4 +434,208 @@ The foundation is solid. All core systems are in place:
 
 *Session completed: 2025-10-10*
 *Developer: Mark Evans*
-*Next session: TBD*
+
+---
+
+## Session: Collectibles & Enemies Implementation
+**Date**: 2025-10-12
+**Developer**: Mark Evans
+**Status**: ✅ Core gameplay complete
+
+---
+
+## Session Goals
+Implement core gameplay mechanics for Level 1:
+- Collectibles with collision detection
+- Enemy AI with patrol behavior
+- Health/damage system
+- Death/respawn mechanics
+
+---
+
+## Completed Tasks
+
+### 1. Collectibles System (Complete)
+✅ Created collectibles rendering from level config
+✅ Implemented physics collision detection
+✅ UI counter updates when collecting (Items: X/Y)
+✅ ASCII art for Ruby, JavaScript, Git
+✅ Fixed physics to prevent falling through floor
+
+**Features:**
+- Loads collectibles from `level.config.collectibles`
+- Positioned at intervals across level with varied heights
+- Physics group with gravity disabled
+- Collision removes item and updates counter
+- Dark background for visibility
+
+### 2. Enemy System (Complete)
+✅ Enemy spawning from level config
+✅ ASCII art rendering (bug_merge_conflict type)
+✅ Left-right patrol AI
+✅ Collision detection with player
+✅ Damage/health system with invulnerability frames
+
+**Features:**
+- 2 enemies patrol the level
+- Reverse direction at screen edges
+- Collision deals damage and knockback
+- Player flashes during invulnerability (1 second)
+- Health displayed as hearts (♥) in UI
+
+### 3. Health & Death System (Complete)
+✅ 3-heart health system
+✅ Visual feedback (empty hearts ♡)
+✅ Death detection
+✅ Respawn at starting position
+✅ Health restoration on respawn
+
+---
+
+## Technical Fixes
+
+### Issue: API Infinite Recursion
+**Problem**: `config` method name conflicted with Rails internals
+**Solution**: Renamed to `show_config` in controller and routes
+**Files**: `api/game_controller.rb`, `config/routes.rb`
+
+### Issue: Browser Check Error
+**Problem**: `allow_browser versions: :all` causing NoMethodError
+**Solution**: Removed browser check from API BaseController
+**Files**: `api/base_controller.rb`
+
+### Issue: Collectibles Falling Through Floor
+**Problem**: Physics group had gravity enabled
+**Solution**: Set `allowGravity: false` on group creation
+**Files**: `LevelScene.js`
+
+---
+
+## Files Modified
+
+### Frontend
+- `app/javascript/game/scenes/LevelScene.js`
+  - Added `createCollectibles()` method
+  - Added `createEnemies()` method
+  - Added `hitEnemy()` collision handler
+  - Added `playerDeath()` respawn logic
+  - Added enemy patrol AI in `update()`
+  - Added health UI updates
+
+### Backend
+- `app/controllers/api/game_controller.rb`
+  - Renamed `config` → `show_config`
+- `app/controllers/api/base_controller.rb`
+  - Removed problematic `allow_browser` directive
+- `config/routes.rb`
+  - Updated route to use `show_config`
+
+### Documentation
+- `docs/ROADMAP.md` - Created with full development plan
+
+---
+
+## Game State
+
+### What's Playable Now
+1. **Menu Screen**
+   - Start button launches Level 1
+
+2. **Level 1: Frontend Sewers**
+   - Player character with full movement
+   - 3 collectibles (Ruby, JavaScript, Git)
+   - 2 enemies (bug_merge_conflict) with patrol AI
+   - Health system (3 hearts)
+   - Damage with knockback
+   - Death/respawn
+   - UI: Health display, collectibles counter
+
+### What's Working
+- ✅ Player controls (keyboard + touch)
+- ✅ Collectibles spawn and can be collected
+- ✅ Enemies patrol and damage player
+- ✅ Health system with visual feedback
+- ✅ Respawn on death
+- ✅ Physics collisions (player, enemies, ground, collectibles)
+
+### What's Next (From Roadmap)
+- [ ] Level completion trigger (exit door)
+- [ ] Transition to next level
+- [ ] Analytics event tracking
+- [ ] Visual polish (animations)
+
+---
+
+## Metrics
+
+### Code Added Today
+- ~150 lines of JavaScript (enemy AI, health system)
+- ~20 lines of bug fixes (controller, routes)
+- 200+ lines of documentation (ROADMAP.md)
+
+### Game Progress
+- Collectibles: ✅ Working
+- Enemies: ✅ Working
+- Health: ✅ Working
+- Death/Respawn: ✅ Working
+- Level Completion: ⏳ Next
+
+---
+
+## Next Session Priorities
+
+### Immediate (30 mins - 1 hour)
+1. **Level Completion**
+   - Exit door/portal sprite
+   - Trigger when all collectibles collected
+   - Transition animation
+   - Load Level 2
+
+2. **Analytics Integration**
+   - Track collectible pickups
+   - Track deaths
+   - Track level completion time
+
+### Short-term (1-2 hours)
+3. **Build Level 2**
+   - Different layout
+   - New enemies (tech_debt, broken_build)
+   - New collectibles (Rails, Testing, PostgreSQL)
+
+4. **Visual Polish**
+   - Collectible floating animation
+   - Player walk animation frames
+   - Particle effects on collection
+
+---
+
+## Success Criteria Met ✅
+
+- [x] Collectibles spawn and can be collected
+- [x] UI updates correctly
+- [x] Enemies patrol autonomously
+- [x] Damage system working
+- [x] Health visualized correctly
+- [x] Death/respawn functional
+- [x] No game-breaking bugs
+- [x] Ready for level completion feature
+
+---
+
+## Conclusion
+
+**Status**: 🎮 **Core Gameplay Loop Complete**
+
+Level 1 is now fully playable with:
+- Collectibles to find ✅
+- Enemies to avoid ✅
+- Health/damage mechanics ✅
+- Death/respawn cycle ✅
+
+**Next**: Add level completion trigger to create the full progression loop, then build out remaining 4 levels.
+
+---
+
+*Session completed: 2025-10-12*
+*Developer: Mark Evans*
+*Next session: Level completion & progression*
