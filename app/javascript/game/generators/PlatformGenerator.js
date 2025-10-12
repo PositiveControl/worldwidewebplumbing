@@ -79,8 +79,11 @@ export class PlatformGenerator {
    */
   #calculateConstraints() {
     const maxJumpReach = this.config.groundY - this.config.playerJumpHeight
-    const minPlatformY = maxJumpReach - 20 // Safety margin
-    const maxPlatformY = this.config.groundY - 30 // Above ground
+    // Platform must be AT or BELOW max jump reach to be reachable
+    // groundY=550, jumpHeight=100, so maxJumpReach=450
+    // Platforms at y=450 or higher (lower on screen) are reachable
+    const minPlatformY = maxJumpReach // y=450 (exactly at jump reach)
+    const maxPlatformY = this.config.groundY - 30 // y=520 (above ground)
 
     return {
       minPlatformY,
@@ -111,7 +114,7 @@ export class PlatformGenerator {
       y = constraints.minPlatformY +
           this.rng.nextFloat(0, constraints.maxPlatformY - constraints.minPlatformY)
 
-      validPosition = this.#isValidPosition(x, y, existingPositions)
+      validPosition = this.#isValidPosition(x, y, platformWidth, existingPositions)
       attempts++
     }
 
@@ -129,12 +132,22 @@ export class PlatformGenerator {
    * Check if position is valid (no overlaps)
    * @private
    */
-  #isValidPosition(x, y, existingPositions) {
+  #isValidPosition(x, y, width, existingPositions) {
+    const platformHeight = 20 // Standard platform height
+
     for (const existing of existingPositions) {
+      // Bounding box overlap detection (matches validator logic)
+      const xOverlap = Math.abs(x - existing.x) < (width / 2 + existing.width / 2)
+      const yOverlap = Math.abs(y - existing.y) < (platformHeight + platformHeight)
+
+      if (xOverlap && yOverlap) {
+        return false // Platforms overlap
+      }
+
+      // Spacing check (prevent clustering)
       const xDist = Math.abs(x - existing.x)
       const yDist = Math.abs(y - existing.y)
 
-      // Too close both horizontally and vertically
       if (xDist < this.config.minHorizontalSpacing &&
           yDist < this.config.minVerticalSpacing) {
         return false

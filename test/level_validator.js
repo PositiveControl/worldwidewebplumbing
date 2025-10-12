@@ -35,7 +35,7 @@ class LevelValidator {
 
     // Match the game's logic: platforms are reachable from ground
     const maxJumpReach = groundY - 100 // y=450
-    const minPlatformY = maxJumpReach - 20 // y=430
+    const minPlatformY = maxJumpReach // y=450 (exactly at jump reach)
     const maxPlatformY = groundY - 30 // y=520
 
     const minHorizontalSpacing = 60
@@ -58,6 +58,16 @@ class LevelValidator {
         // Check for overlaps with existing platforms
         validPosition = true
         for (const existing of this.platforms) {
+          // Bounding box overlap detection
+          const xOverlap = Math.abs(x - existing.x) < (platformWidth / 2 + existing.width / 2)
+          const yOverlap = Math.abs(y - existing.y) < (GAME_CONFIG.platformHeight + GAME_CONFIG.platformHeight)
+
+          if (xOverlap && yOverlap) {
+            validPosition = false
+            break
+          }
+
+          // Spacing check (prevent clustering)
           const xDist = Math.abs(x - existing.x)
           const yDist = Math.abs(y - existing.y)
 
