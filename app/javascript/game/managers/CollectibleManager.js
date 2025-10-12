@@ -18,8 +18,8 @@ export class CollectibleManager {
     this.soundManager = soundManager
 
     this.collectiblesGroup = null
-    this.collectedCount = 0
-    this.totalCount = 0
+    this._collectedCount = 0
+    this._totalCount = 0
     this.collectionCallbacks = []
 
     // Collectible art definitions
@@ -67,7 +67,7 @@ export class CollectibleManager {
       return
     }
 
-    this.totalCount = collectibleNames.length
+    this._totalCount = collectibleNames.length
 
     // Create physics group
     this.collectiblesGroup = this.scene.physics.add.group({
@@ -91,7 +91,7 @@ export class CollectibleManager {
       this.collectiblesGroup.add(sprite)
     })
 
-    console.log(`✓ Created ${this.totalCount} collectibles`)
+    console.log(`✓ Created ${this._totalCount} collectibles`)
   }
 
   /**
@@ -215,7 +215,7 @@ export class CollectibleManager {
     this.#animateDestroy(collectible)
 
     // Update count
-    this.collectedCount++
+    this._collectedCount++
 
     // Notify callbacks
     this.#notifyCallbacks(name)
@@ -304,8 +304,8 @@ export class CollectibleManager {
     this.collectionCallbacks.forEach(callback => {
       callback({
         name: collectibleName,
-        collected: this.collectedCount,
-        total: this.totalCount,
+        collected: this._collectedCount,
+        total: this._totalCount,
         isComplete: this.isComplete
       })
     })
@@ -337,15 +337,15 @@ export class CollectibleManager {
    * Get current collection state
    */
   get collectedCount() {
-    return this.collectedCount
+    return this._collectedCount
   }
 
   get totalCount() {
-    return this.totalCount
+    return this._totalCount
   }
 
   get isComplete() {
-    return this.collectedCount >= this.totalCount && this.totalCount > 0
+    return this._collectedCount >= this._totalCount && this._totalCount > 0
   }
 
   get group() {
