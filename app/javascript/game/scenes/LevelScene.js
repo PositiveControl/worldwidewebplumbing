@@ -12,9 +12,12 @@ export class LevelScene extends Phaser.Scene {
   async create() {
     console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
 
-    // Initialize collectibles tracking
+    // Initialize tracking
     this.collectedCount = 0
     this.collectiblesGroup = null
+    this.enemiesGroup = null
+    this.playerHealth = 3
+    this.isInvulnerable = false
 
     // Load level data from API
     await this.loadLevelData()
@@ -23,6 +26,7 @@ export class LevelScene extends Phaser.Scene {
     this.createLevel()
     this.createPlayer()
     this.createCollectibles()
+    this.createEnemies()
     this.createUI()
     this.setupControls()
   }
@@ -211,6 +215,145 @@ export class LevelScene extends Phaser.Scene {
     this.collectiblesText.setText(`Items: ${this.collectedCount}/${total}`)
   }
 
+  createEnemies() {
+    console.log("👾 createEnemies called")
+
+    // ASCII art for enemies
+    const enemyArt = {
+      "bug_merge_conflict": {
+        art: " /\\ \n(XX)\n \\/ ",
+        color: "#FF0000",
+        speed: 50
+      },
+      "memory_leak": {
+        art: "~~~~\n || \n \\/ ",
+        color: "#00FFFF",
+        speed: 30
+      },
+      "tech_debt": {
+        art: "╔══╗\n║XX║\n╚══╝",
+        color: "#AA5500",
+        speed: 40
+      },
+      "broken_build": {
+        art: " ___ \n|! !|\n|___|",
+        color: "#FF0000",
+        speed: 0
+      }
+    }
+
+    // Get enemies from level config
+    const enemies = this.levelData.config?.enemies || []
+    if (enemies.length === 0) {
+      console.log("⚠ No enemies configured for this level")
+      return
+    }
+
+    // Create physics group for enemies
+    this.enemiesGroup = this.physics.add.group({
+      allowGravity: true,
+      immovable: false
+    })
+
+    const width = this.cameras.main.width
+    const groundY = this.cameras.main.height - 50
+
+    enemies.forEach((type, index) => {
+      const enemyData = enemyArt[type]
+      if (!enemyData) {
+        console.warn(`Unknown enemy type: ${type}`)
+        return
+      }
+
+      // Position enemies at different locations
+      const x = 200 + (index * 250)
+      const y = groundY - 80
+
+      console.log(`👾 Creating enemy ${type} at x=${x}, y=${y}`)
+
+      const enemy = this.add.text(x, y, enemyData.art, {
+        fontFamily: "Courier New, monospace",
+        fontSize: "14px",
+        color: enemyData.color,
+        align: "center",
+        backgroundColor: "#000000"
+      }).setOrigin(0.5)
+
+      enemy.setDepth(5)
+
+      // Add physics
+      this.physics.add.existing(enemy)
+      enemy.body.setCollideWorldBounds(true)
+      enemy.body.setBounce(0)
+      this.enemiesGroup.add(enemy)
+
+      // Set initial movement direction and speed
+      enemy.setData("speed", enemyData.speed)
+      enemy.setData("direction", 1) // 1 = right, -1 = left
+      enemy.setData("type", type)
+      enemy.body.setVelocityX(enemyData.speed)
+
+      // Collide with ground
+      this.physics.add.collider(enemy, this.ground)
+    })
+
+    // Set up collision with player (damage)
+    this.physics.add.overlap(
+      this.player,
+      this.enemiesGroup,
+      this.hitEnemy,
+      null,
+      this
+    )
+
+    console.log(`✓ Created ${enemies.length} enemies`)
+  }
+
+  hitEnemy(player, enemy) {
+    if (this.isInvulnerable) return
+
+    console.log(`💥 Hit enemy: ${enemy.getData("type")}`)
+
+    // Take damage
+    this.playerHealth--
+    this.updateHealthUI()
+
+    // Invulnerability frames (1 second)
+    this.isInvulnerable = true
+    this.player.setAlpha(0.5) // Visual feedback
+
+    this.time.delayedCall(1000, () => {
+      this.isInvulnerable = false
+      this.player.setAlpha(1)
+    })
+
+    // Knockback
+    const knockbackDirection = player.x < enemy.x ? -1 : 1
+    player.body.setVelocityX(knockbackDirection * 300)
+    player.body.setVelocityY(-200)
+
+    // Check for death
+    if (this.playerHealth <= 0) {
+      this.playerDeath()
+    }
+  }
+
+  playerDeath() {
+    console.log("💀 Player died!")
+    // TODO: Implement respawn or game over
+    this.playerHealth = 3
+    this.updateHealthUI()
+
+    // Respawn at start
+    this.player.setPosition(100, this.cameras.main.height - 150)
+  }
+
+  updateHealthUI() {
+    const hearts = "♥ ".repeat(this.playerHealth)
+    const empty = "♡ ".repeat(3 - this.playerHealth)
+    this.healthText.setText(hearts + empty)
+  }
+
   createUI() {
     const width = this.cameras.main.width
 
@@ -255,7 +398,7 @@ export class LevelScene extends Phaser.Scene {
   update() {
     if (!this.player) return
 
-    // Horizontal movement
+    // Player movement
     const speed = 200
 
     if (this.cursors.left.isDown || this.wasd.left.isDown) {
@@ -270,6 +413,23 @@ export class LevelScene extends Phaser.Scene {
     if ((this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown)
         && this.player.body.touching.down) {
       this.player.body.setVelocityY(-400)
+    }
+
+    // Enemy AI - patrol left-right
+    if (this.enemiesGroup) {
+      this.enemiesGroup.children.entries.forEach(enemy => {
+        const speed = enemy.getData("speed")
+        const direction = enemy.getData("direction")
+
+        // Simple patrol: reverse direction at world bounds
+        if (enemy.body.blocked.right || enemy.x >= this.cameras.main.width - 50) {
+          enemy.setData("direction", -1)
+          enemy.body.setVelocityX(-speed)
+        } else if (enemy.body.blocked.left || enemy.x <= 50) {
+          enemy.setData("direction", 1)
+          enemy.body.setVelocityX(speed)
+        }
+      })
     }
   }
 }
