@@ -17,8 +17,10 @@ Built with **Rails 8** and **Phaser 3** using **zero npm dependencies** (importm
 ## ✨ Features
 
 - 🎮 **Playable Game Resume** - Navigate career history through gameplay
+- 🎲 **Procedural Levels** - Dynamic platform generation, infinite replayability
 - 📱 **Mobile-First Design** - Touch controls, responsive canvas
 - 🎨 **ASCII Art Graphics** - Unique retro text-based visuals
+- 🎵 **Sound Effects** - Synthesized audio via Web Audio API
 - 📊 **Full Analytics** - Track visitors, sessions, completions
 - 🚀 **API-Driven** - All content loaded dynamically from Rails
 - 💎 **Pure Rails 8** - No npm, no build step, importmaps only
@@ -83,6 +85,7 @@ Open **http://localhost:3000** in your browser!
 - **[PROJECT_SUMMARY.md](docs/PROJECT_SUMMARY.md)** - Complete project overview
 - **[DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** - Development workflows
 - **[SESSION_LOG.md](docs/SESSION_LOG.md)** - Build session history
+- **[LEVEL_GENERATION.md](docs/LEVEL_GENERATION.md)** - Procedural generation system
 
 ### Game Design
 - **[game-concept.md](docs/game-concept.md)** - Full game design document
@@ -130,15 +133,22 @@ Open **http://localhost:3000** in your browser!
 - API endpoints (11) for game, resume, analytics
 - Phaser 3 integration via importmaps
 - 3 game scenes (Boot, Menu, Level)
+- Player & enemy animations (walk, jump, idle)
+- Sound effects system (6 synthesized sounds)
+- Procedural level generation (2-7 random platforms)
+- Dynamic collectible placement (3 strategies)
 - Player controls (keyboard + touch)
 - Mobile-responsive design
+- Health/damage system with visual feedback
+- Level completion & progression (1→5)
+- Tighter collision hitboxes
 - Sample career data (5 levels)
 - Comprehensive documentation
 
 ### 🚧 Next Steps
-1. Add collectibles to Level 1
-2. Add enemies with AI
-3. Implement level completion
+1. Analytics integration (track events)
+2. Unique layouts for levels 2-5
+3. Boss battle system (Level 5)
 4. Build boss battles
 5. Sound effects
 6. Polish and testing

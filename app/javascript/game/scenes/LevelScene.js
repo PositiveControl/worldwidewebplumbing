@@ -78,35 +78,33 @@ export class LevelScene extends Phaser.Scene {
     // Enable physics on ground
     this.physics.add.existing(this.ground, true) // true = static body
 
-    // Create platforms
+    // Create platforms with random count (2-7)
     this.platforms = this.physics.add.staticGroup()
+    this.platformPositions = [] // Store for collectible placement
 
-    // Platform visual: ASCII pipes/platforms
     const platformArt = "═══════════"
+    const platformCount = 2 + Math.floor(Math.random() * 6) // 2-7 platforms
+    const spacing = (width - 200) / (platformCount + 1) // Distribute across screen
 
-    // Add 3 platforms at different heights and positions
-    const platform1 = this.add.text(200, height - 200, platformArt, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#888888"
-    })
-    this.platforms.add(platform1)
+    for (let i = 0; i < platformCount; i++) {
+      // X position: evenly spaced across level
+      const x = 100 + spacing * (i + 1)
 
-    const platform2 = this.add.text(400, height - 280, platformArt, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#888888"
-    })
-    this.platforms.add(platform2)
+      // Y position: random height between 100-250 units above ground (all reachable)
+      const y = height - (100 + Math.random() * 150)
 
-    const platform3 = this.add.text(600, height - 200, platformArt, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#888888"
-    })
-    this.platforms.add(platform3)
+      const platform = this.add.text(x, y, platformArt, {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: "#888888"
+      })
+      this.platforms.add(platform)
 
-    console.log("✓ Platforms created")
+      // Store position for collectible placement
+      this.platformPositions.push({ x, y })
+    }
+
+    console.log(`✓ Created ${platformCount} platforms`)
   }
 
   createPlayer() {
@@ -132,7 +130,9 @@ export class LevelScene extends Phaser.Scene {
     // Enable physics
     this.physics.add.existing(this.player)
     this.player.body.setCollideWorldBounds(true)
-    this.player.body.setSize(40, 60)
+    // Tighter hitbox - only the visible character area
+    this.player.body.setSize(30, 45)
+    this.player.body.setOffset(5, 5) // Center the hitbox on the character
 
     // Collide with ground and platforms
     this.physics.add.collider(this.player, this.ground)
@@ -196,10 +196,9 @@ export class LevelScene extends Phaser.Scene {
       immovable: true
     })
 
-    // Position collectibles across the level
+    // Position collectibles independently with varied placement strategies
     const width = this.cameras.main.width
     const groundY = this.cameras.main.height - 50
-    const spacing = width / (collectibles.length + 1)
 
     collectibles.forEach((name, index) => {
       const collectibleData = collectibleArt[name]
@@ -208,11 +207,58 @@ export class LevelScene extends Phaser.Scene {
         return
       }
 
-      // Position at intervals across the screen, above ground
-      const x = spacing * (index + 1)
-      const y = groundY - 100 - (index % 2) * 50 // Vary height slightly
+      let x, y
+      const placementType = Math.random()
 
-      console.log(`💎 Creating collectible ${name} at x=${x}, y=${y}`)
+      if (placementType < 0.3 || this.platformPositions.length === 0) {
+        // 30% chance: Place on ground level (or always if no platforms)
+        x = 100 + Math.random() * (width - 200)
+        y = groundY - 60 - Math.random() * 40 // 60-100 units above ground
+        console.log(`💎 ${name} placed on GROUND at x=${x}, y=${y}`)
+
+      } else if (placementType < 0.7) {
+        // 40% chance: Place near a random platform
+        const platform = this.platformPositions[Math.floor(Math.random() * this.platformPositions.length)]
+
+        // Above or below platform (within jump reach ~80 units)
+        const aboveOrBelow = Math.random() > 0.5 ? -1 : 1
+        const verticalOffset = 40 + Math.random() * 40 // 40-80 units away
+
+        // Horizontal offset from platform
+        const horizontalOffset = (Math.random() - 0.5) * 100 // -50 to +50
+
+        x = platform.x + horizontalOffset
+        y = platform.y + (aboveOrBelow * verticalOffset)
+        console.log(`💎 ${name} placed ${aboveOrBelow > 0 ? 'BELOW' : 'ABOVE'} platform at x=${x}, y=${y}`)
+
+      } else {
+        // 30% chance: Place between two platforms (if we have 2+)
+        if (this.platformPositions.length >= 2) {
+          const idx1 = Math.floor(Math.random() * this.platformPositions.length)
+          let idx2 = Math.floor(Math.random() * this.platformPositions.length)
+          while (idx2 === idx1 && this.platformPositions.length > 1) {
+            idx2 = Math.floor(Math.random() * this.platformPositions.length)
+          }
+
+          const platform1 = this.platformPositions[idx1]
+          const platform2 = this.platformPositions[idx2]
+
+          // Midpoint between platforms
+          x = (platform1.x + platform2.x) / 2 + (Math.random() - 0.5) * 50
+          y = (platform1.y + platform2.y) / 2 + (Math.random() - 0.5) * 60
+
+          console.log(`💎 ${name} placed BETWEEN platforms at x=${x}, y=${y}`)
+        } else {
+          // Fallback to ground if not enough platforms
+          x = 100 + Math.random() * (width - 200)
+          y = groundY - 60 - Math.random() * 40
+          console.log(`💎 ${name} placed on GROUND (fallback) at x=${x}, y=${y}`)
+        }
+      }
+
+      // Ensure collectible stays within bounds
+      x = Math.max(50, Math.min(width - 50, x))
+      y = Math.max(50, Math.min(groundY - 30, y))
 
       const collectible = this.add.text(x, y, collectibleData.art, {
         fontFamily: "Courier New, monospace",
@@ -230,6 +276,9 @@ export class LevelScene extends Phaser.Scene {
       collectible.body.setAllowGravity(false) // Float in place
       collectible.body.setImmovable(true) // Don't move from collisions
       collectible.body.setVelocity(0, 0) // Ensure no movement
+      // Tighter hitbox for collectibles
+      collectible.body.setSize(30, 30)
+      collectible.body.setOffset(5, 5)
       this.collectiblesGroup.add(collectible)
 
       // Store name for reference
@@ -381,6 +430,9 @@ export class LevelScene extends Phaser.Scene {
     this.physics.add.existing(this.exitDoor)
     this.exitDoor.body.setAllowGravity(false)
     this.exitDoor.body.setImmovable(true)
+    // Tighter hitbox for door
+    this.exitDoor.body.setSize(40, 45)
+    this.exitDoor.body.setOffset(10, 5)
 
     // Add overlap detection with player
     this.physics.add.overlap(
@@ -590,6 +642,9 @@ export class LevelScene extends Phaser.Scene {
       this.physics.add.existing(enemy)
       enemy.body.setCollideWorldBounds(true)
       enemy.body.setBounce(0)
+      // Tighter hitbox - only visible enemy area
+      enemy.body.setSize(25, 35)
+      enemy.body.setOffset(5, 3) // Center the hitbox
       this.enemiesGroup.add(enemy)
 
       // Set initial movement direction and speed
