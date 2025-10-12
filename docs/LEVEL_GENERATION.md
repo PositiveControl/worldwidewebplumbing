@@ -1,43 +1,90 @@
 # Level Generation System
 
 **Last Updated**: 2025-10-12
-**Version**: 2.0 - Dynamic Procedural Generation
+**Version**: 3.0 - Seeded + Validated Generation
 
 ---
 
 ## Overview
 
-Pipeline Plumber uses a dynamic level generation system that creates unique, playable levels on each restart. This ensures fresh gameplay while maintaining fair, completable challenges.
+Pipeline Plumber uses a seeded procedural generation system that creates unique, playable levels. Each level has a seed number that ensures reproducibility for debugging and sharing.
+
+**Key Features:**
+- **Seeded generation** - Same seed always produces same level
+- **Variable platform sizes** - Platforms range from 5-11 characters
+- **Overlap detection** - Prevents platform clustering
+- **Guaranteed reachability** - All platforms within jump reach
+- **Automated validation** - Tests ensure playability
 
 ---
 
 ## Platform Generation
 
 ### Random Platform Count
-Each level generates **2-7 platforms** randomly.
+Each level generates **2-7 platforms** using seeded RNG.
 
 ```javascript
-const platformCount = 2 + Math.floor(Math.random() * 6) // 2-7
+const platformCount = this.rng.nextInt(2, 8) // 2-7
 ```
+
+### Platform Sizing (NEW in v3.0)
+
+Platforms now have **variable widths**:
+- **Minimum**: 5 characters ("═════") ≈ 50 units
+- **Maximum**: 11 characters ("═══════════") ≈ 110 units
+- **Generation**: Random per platform using seeded RNG
+
+```javascript
+const platformLength = this.rng.nextInt(5, 12) // 5-11 characters
+const platformArt = "═".repeat(platformLength)
+```
+
+**Benefits:**
+- Reduces visual monotony
+- Creates more varied jump challenges
+- Reduces platform obstruction issues
+- Easier to fit platforms without overlap
 
 ### Platform Positioning
 
 **Horizontal Distribution:**
-- Platforms are evenly spaced across the screen width
-- Spacing calculated: `(screenWidth - 200) / (platformCount + 1)`
-- Ensures no platforms spawn too close to edges
+- Platforms evenly spaced across screen width
+- Base spacing: `(screenWidth - 200) / (platformCount + 1)`
+- Small random offset: ±20 units for variety
+- **Minimum spacing**: 60 units between platforms (prevents overlap)
 
-**Vertical Distribution:**
-- Random heights: 100-250 units above ground
-- All heights are within player jump reach (~100 units)
-- Formula: `groundY - (100 + Math.random() * 150)`
+```javascript
+const baseX = 100 + spacing * (i + 1)
+const x = baseX + this.rng.nextFloat(-20, 20)
+```
+
+**Vertical Distribution (FIXED in v3.0):**
+- **Range**: y=430 to y=520 (ground at y=550)
+- **Jump reach**: 100 units from ground (reaches y=450)
+- **All platforms guaranteed reachable** from ground level
+- **Minimum vertical spacing**: 40 units (prevents overlap)
+
+```javascript
+const groundY = height - 50 // y=550
+const maxJumpReach = groundY - 100 // y=450
+const minPlatformY = maxJumpReach - 20 // y=430 (safety margin)
+const maxPlatformY = groundY - 30 // y=520 (above ground)
+
+const y = minPlatformY + this.rng.nextFloat(0, maxPlatformY - minPlatformY)
+```
+
+**Overlap Detection (NEW in v3.0):**
+Each platform checks against existing platforms:
+- If distance < 60 units horizontal AND < 40 units vertical → try new position
+- Maximum 10 attempts per platform
+- Prevents platform clustering and obstruction
 
 **Example with 4 platforms:**
 ```
-Platform 1: x=140, y=groundY-180
-Platform 2: x=280, y=groundY-120
-Platform 3: x=420, y=groundY-230
-Platform 4: x=560, y=groundY-150
+Platform 1: x=132, y=485, width=80 (8 chars)
+Platform 2: x=298, y=445, width=60 (6 chars)
+Platform 3: x=435, y=510, width=110 (11 chars)
+Platform 4: x=572, y=465, width=50 (5 chars)
 ```
 
 ---

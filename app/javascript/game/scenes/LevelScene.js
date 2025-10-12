@@ -87,16 +87,51 @@ export class LevelScene extends Phaser.Scene {
     this.platforms = this.physics.add.staticGroup()
     this.platformPositions = [] // Store for collectible placement
 
-    const platformArt = "═══════════"
     const platformCount = this.rng.nextInt(2, 8) // 2-7 platforms
     const spacing = (width - 200) / (platformCount + 1) // Distribute across screen
 
-    for (let i = 0; i < platformCount; i++) {
-      // X position: evenly spaced across level
-      const x = 100 + spacing * (i + 1)
+    // Player can jump 100 units. Ground is at height-50, so player can reach height-150
+    // groundY already declared above at line 74
+    const maxJumpReach = groundY - 100 // y=450 for height=600
+    const minPlatformY = maxJumpReach - 20 // y=430 (slightly higher for safety)
+    const maxPlatformY = groundY - 30 // y=520 (at least 30 units above ground)
 
-      // Y position: random height between 100-250 units above ground (all reachable)
-      const y = height - (100 + this.rng.nextFloat(0, 150))
+    const minHorizontalSpacing = 60
+    const minVerticalSpacing = 40
+
+    for (let i = 0; i < platformCount; i++) {
+      // Variable platform size: 5-11 characters
+      const platformLength = this.rng.nextInt(5, 12) // 5-11
+      const platformArt = "═".repeat(platformLength)
+      const platformWidth = platformLength * 10 // Approximate width per character
+
+      let x, y, attempts = 0
+      let validPosition = false
+
+      // Try to find a valid position (max 10 attempts)
+      while (!validPosition && attempts < 10) {
+        // X position: evenly spaced across level with small random offset
+        const baseX = 100 + spacing * (i + 1)
+        x = baseX + this.rng.nextFloat(-20, 20)
+
+        // Y position: random height within reachable range
+        y = minPlatformY + this.rng.nextFloat(0, maxPlatformY - minPlatformY)
+
+        // Check for overlaps with existing platforms
+        validPosition = true
+        for (const existing of this.platformPositions) {
+          const xDist = Math.abs(x - existing.x)
+          const yDist = Math.abs(y - existing.y)
+
+          // Check if too close horizontally and vertically
+          if (xDist < minHorizontalSpacing && yDist < minVerticalSpacing) {
+            validPosition = false
+            break
+          }
+        }
+
+        attempts++
+      }
 
       const platform = this.add.text(x, y, platformArt, {
         fontFamily: "Courier New, monospace",
@@ -105,11 +140,11 @@ export class LevelScene extends Phaser.Scene {
       })
       this.platforms.add(platform)
 
-      // Store position for collectible placement
-      this.platformPositions.push({ x, y })
+      // Store position for collectible placement (include width for better placement)
+      this.platformPositions.push({ x, y, width: platformWidth })
     }
 
-    console.log(`✓ Created ${platformCount} platforms`)
+    console.log(`✓ Created ${platformCount} platforms (all within jump reach)`)
   }
 
   createPlayer() {

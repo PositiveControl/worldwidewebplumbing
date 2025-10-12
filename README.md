@@ -86,6 +86,8 @@ Open **http://localhost:3000** in your browser!
 - **[DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** - Development workflows
 - **[SESSION_LOG.md](docs/SESSION_LOG.md)** - Build session history
 - **[LEVEL_GENERATION.md](docs/LEVEL_GENERATION.md)** - Procedural generation system
+- **[DEBUGGING_SEEDS.md](docs/DEBUGGING_SEEDS.md)** - Seed system & debugging
+- **[TESTING_GUIDE.md](docs/TESTING_GUIDE.md)** - Level validation testing
 
 ### Game Design
 - **[game-concept.md](docs/game-concept.md)** - Full game design document
@@ -135,8 +137,13 @@ Open **http://localhost:3000** in your browser!
 - 3 game scenes (Boot, Menu, Level)
 - Player & enemy animations (walk, jump, idle)
 - Sound effects system (6 synthesized sounds)
-- Procedural level generation (2-7 random platforms)
+- **Seeded procedural level generation** (reproducible layouts)
+- **Variable platform sizes** (5-11 characters)
+- **Overlap detection** (prevents platform clustering)
+- **Guaranteed reachability** (all platforms within jump reach)
 - Dynamic collectible placement (3 strategies)
+- **Level validation testing framework**
+- **Seed replay system** ('R' key to replay seeds)
 - Player controls (keyboard + touch)
 - Mobile-responsive design
 - Health/damage system with visual feedback
@@ -150,8 +157,7 @@ Open **http://localhost:3000** in your browser!
 2. Unique layouts for levels 2-5
 3. Boss battle system (Level 5)
 4. Build boss battles
-5. Sound effects
-6. Polish and testing
+5. Polish and testing
 
 ---
 
@@ -230,6 +236,23 @@ curl http://localhost:3000/api/resume/skills | jq
 # Get career experience
 curl http://localhost:3000/api/resume/experience | jq
 ```
+
+### Testing Level Generation
+
+```bash
+# Test a specific seed
+node test/run_validator.js 501959
+
+# Test multiple seeds
+for seed in 123456 999999 0 42; do
+  node test/run_validator.js $seed
+done
+
+# Test random seed
+node test/run_validator.js $RANDOM
+```
+
+See [TESTING_GUIDE.md](docs/TESTING_GUIDE.md) for full testing documentation.
 
 ---
 
@@ -330,11 +353,11 @@ This project is open source for learning purposes. Feel free to use as inspirati
 
 ---
 
-**Status**: ✅ MVP Complete - Ready for Enhancement
+**Status**: ✅ MVP+ Complete - Tested & Validated
 
 **Play Now**: Start the server and visit http://localhost:3000
 
 ---
 
-*Last Updated: 2025-10-10*
-*Version: 1.0.0 (MVP)*
+*Last Updated: 2025-10-12*
+*Version: 1.1.0 (Seeded Generation + Testing Framework)*

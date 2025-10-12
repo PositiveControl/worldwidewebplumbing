@@ -303,6 +303,63 @@ Some things remain truly random:
 
 ---
 
+## Level Validation Testing
+
+### Automated Testing
+
+We've built a comprehensive level validator to test seed playability:
+
+**Location**: `test/level_validator.js`
+
+**Run validator:**
+```bash
+node test/run_validator.js [seed]
+```
+
+**Example:**
+```bash
+node test/run_validator.js 501959
+```
+
+**What it tests:**
+- ✅ **Platform reachability from ground** - All platforms within jump reach
+- ✅ **Platform reachability chain** - All platforms accessible from spawn
+- ✅ **Platform overlap** - No overlapping or obstructing platforms
+- ✅ **Collectible reachability** - All collectibles obtainable
+- ✅ **Platform spacing** - Adequate spacing between platforms
+
+**Output:**
+The validator generates a detailed report showing:
+- Platform count and positions
+- Collectible placement strategies
+- Pass/fail status for each test
+- Specific errors and warnings with locations
+- Overall playability verdict
+
+### Known Bug Seeds
+
+#### Seed: 501959 (Pre-v1.1)
+**Status**: FIXED in v1.1
+**Original Issues**:
+- 5 out of 6 platforms unreachable from ground
+- Platform 3 obstructed jumping to Platform 4
+- Platform overlaps detected
+**Fix**: Updated platform generation algorithm (see Algorithm Changes below)
+
+### Algorithm Changes (v1.1)
+
+**Date**: 2025-10-12
+
+**Changes made:**
+1. **Variable platform sizes** - Platforms now range from 5-11 characters (was fixed 11)
+2. **Fixed height range** - Platforms now y=430-520 (was y=100-250, mostly unreachable)
+3. **Overlap detection** - Added minimum spacing checks (60 horizontal, 40 vertical)
+4. **Height calculation** - Ensures all platforms within 100-unit jump reach from ground
+
+**Impact**: Seeds from v1.0 will generate different layouts in v1.1 due to algorithm changes.
+
+---
+
 ## Contributing Seeds
 
 Found an interesting seed? Add it here:
