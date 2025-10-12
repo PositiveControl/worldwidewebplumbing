@@ -7,6 +7,7 @@ import { EnemyManager } from "game/managers/EnemyManager"
 import { LevelFlowManager } from "game/managers/LevelFlowManager"
 import { PlayerController } from "game/entities/PlayerController"
 import { UIManager } from "game/ui/UIManager"
+import { InputController } from "game/input/InputController"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -202,45 +203,24 @@ export class LevelScene extends Phaser.Scene {
   }
 
   setupControls() {
-    // Keyboard controls
-    this.cursors = this.input.keyboard.createCursorKeys()
-    this.wasd = {
-      up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-      down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S)
-    }
-    this.spaceBar = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+    // Initialize InputController
+    this.inputController = new InputController(this)
 
-    // Seed replay shortcut (R key)
-    this.rKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R)
-    this.rKey.on('down', () => {
-      const seedInput = prompt(`Enter seed to replay (current: ${this.levelSeed}):`)
-      if (seedInput !== null && seedInput.trim() !== '') {
-        const newSeed = parseInt(seedInput.trim())
-        if (!isNaN(newSeed)) {
-          console.log(`🔄 Restarting level with seed: ${newSeed}`)
-          this.scene.restart({ levelId: this.levelId, seed: newSeed })
-        } else {
-          console.warn('Invalid seed - must be a number')
-        }
-      }
-    })
+    // Setup all controls
+    this.inputController.setup()
 
-    // Touch/mobile controls
-    this.input.on("pointerdown", (pointer) => {
+    // Register touch jump callback
+    this.inputController.onTouchJump((pointer) => {
       // Tap to jump
       if (this.player.body.touching.down) {
         this.player.body.setVelocityY(-400)
         this.soundManager.playJump()
       }
     })
-
-    console.log("✓ Controls setup")
   }
 
   update(time, delta) {
-    if (!this.player || !this.player.body || !this.cursors) return
+    if (!this.player || !this.player.body || !this.inputController?.isReady()) return
 
     // Don't allow movement if level is complete
     if (this.levelFlowManager.getIsComplete()) {
@@ -248,12 +228,8 @@ export class LevelScene extends Phaser.Scene {
       return
     }
 
-    // Gather input state
-    const input = {
-      left: this.cursors.left.isDown || this.wasd.left.isDown,
-      right: this.cursors.right.isDown || this.wasd.right.isDown,
-      jump: this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown
-    }
+    // Get input state from InputController
+    const input = this.inputController.getMovementInput()
 
     // Handle player movement and animation through PlayerController
     const isMoving = this.playerController.handleMovement(input)

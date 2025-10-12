@@ -30,3 +30,6 @@ pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"
 
 # UI
 pin "game/ui/UIManager", to: "game/ui/UIManager.js"
+
+# Input
+pin "game/input/InputController", to: "game/input/InputController.js"
