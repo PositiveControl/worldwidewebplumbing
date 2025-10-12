@@ -1,0 +1,165 @@
+/**
+ * PlatformGenerator
+ *
+ * Generates platforms using seeded random number generation with
+ * overlap detection and reachability constraints.
+ *
+ * Responsibilities:
+ * - Generate variable-sized platforms (5-11 characters)
+ * - Ensure all platforms are within jump reach
+ * - Prevent platform overlaps and clustering
+ * - Return platform sprites and position data
+ */
+
+export class PlatformGenerator {
+  constructor(scene, rng, config = {}) {
+    this.scene = scene
+    this.rng = rng
+
+    // Configuration with defaults
+    this.config = {
+      width: config.width || this.scene.cameras.main.width,
+      height: config.height || this.scene.cameras.main.height,
+      groundY: config.groundY || (this.scene.cameras.main.height - 50),
+      minPlatformCount: config.minPlatformCount || 2,
+      maxPlatformCount: config.maxPlatformCount || 8,
+      minPlatformLength: config.minPlatformLength || 5,
+      maxPlatformLength: config.maxPlatformLength || 12,
+      playerJumpHeight: config.playerJumpHeight || 100,
+      minHorizontalSpacing: config.minHorizontalSpacing || 60,
+      minVerticalSpacing: config.minVerticalSpacing || 40,
+      maxAttempts: config.maxAttempts || 10,
+      platformColor: config.platformColor || "#888888",
+      platformChar: config.platformChar || "═"
+    }
+  }
+
+  /**
+   * Generate all platforms
+   * @returns {Object} { platformGroup, positions }
+   */
+  generate() {
+    const platformCount = this.rng.nextInt(
+      this.config.minPlatformCount,
+      this.config.maxPlatformCount
+    )
+
+    const spacing = (this.config.width - 200) / (platformCount + 1)
+    const positions = []
+    const platformGroup = this.scene.physics.add.staticGroup()
+
+    // Calculate reachability constraints
+    const constraints = this.#calculateConstraints()
+
+    for (let i = 0; i < platformCount; i++) {
+      const platformData = this.#generatePlatform(i, spacing, positions, constraints)
+
+      if (platformData) {
+        const sprite = this.#createPlatformSprite(platformData)
+        platformGroup.add(sprite)
+        positions.push({
+          x: platformData.x,
+          y: platformData.y,
+          width: platformData.width
+        })
+      }
+    }
+
+    console.log(`✓ Created ${platformCount} platforms (all within jump reach)`)
+
+    return {
+      platformGroup,
+      positions
+    }
+  }
+
+  /**
+   * Calculate Y-axis constraints for reachability
+   * @private
+   */
+  #calculateConstraints() {
+    const maxJumpReach = this.config.groundY - this.config.playerJumpHeight
+    const minPlatformY = maxJumpReach - 20 // Safety margin
+    const maxPlatformY = this.config.groundY - 30 // Above ground
+
+    return {
+      minPlatformY,
+      maxPlatformY,
+      maxJumpReach
+    }
+  }
+
+  /**
+   * Generate a single platform with position validation
+   * @private
+   */
+  #generatePlatform(index, spacing, existingPositions, constraints) {
+    const platformLength = this.rng.nextInt(
+      this.config.minPlatformLength,
+      this.config.maxPlatformLength
+    )
+    const platformWidth = platformLength * 10 // ~10 units per character
+
+    let x, y
+    let attempts = 0
+    let validPosition = false
+
+    // Try to find a valid position
+    while (!validPosition && attempts < this.config.maxAttempts) {
+      const baseX = 100 + spacing * (index + 1)
+      x = baseX + this.rng.nextFloat(-20, 20)
+      y = constraints.minPlatformY +
+          this.rng.nextFloat(0, constraints.maxPlatformY - constraints.minPlatformY)
+
+      validPosition = this.#isValidPosition(x, y, existingPositions)
+      attempts++
+    }
+
+    // If we couldn't find a valid position after max attempts, use last generated
+    return {
+      x,
+      y,
+      length: platformLength,
+      width: platformWidth,
+      art: this.config.platformChar.repeat(platformLength)
+    }
+  }
+
+  /**
+   * Check if position is valid (no overlaps)
+   * @private
+   */
+  #isValidPosition(x, y, existingPositions) {
+    for (const existing of existingPositions) {
+      const xDist = Math.abs(x - existing.x)
+      const yDist = Math.abs(y - existing.y)
+
+      // Too close both horizontally and vertically
+      if (xDist < this.config.minHorizontalSpacing &&
+          yDist < this.config.minVerticalSpacing) {
+        return false
+      }
+    }
+
+    return true
+  }
+
+  /**
+   * Create Phaser sprite for platform
+   * @private
+   */
+  #createPlatformSprite(platformData) {
+    return this.scene.add.text(platformData.x, platformData.y, platformData.art, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: this.config.platformColor
+    })
+  }
+
+  /**
+   * Get configuration (useful for debugging)
+   */
+  getConfig() {
+    return { ...this.config }
+  }
+}

@@ -1,6 +1,9 @@
 import * as Phaser from "phaser"
 import { SoundManager } from "game/utils/SoundManager"
 import { SeededRandom } from "game/utils/SeededRandom"
+import { PlatformGenerator } from "game/generators/PlatformGenerator"
+import { CollectibleManager } from "game/managers/CollectibleManager"
+import { EnemyManager } from "game/managers/EnemyManager"
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
@@ -19,9 +22,6 @@ export class LevelScene extends Phaser.Scene {
     console.log(`🎮 LevelScene: Loading level ${this.levelId}`)
 
     // Initialize tracking
-    this.collectedCount = 0
-    this.collectiblesGroup = null
-    this.enemiesGroup = null
     this.playerHealth = 3
     this.isInvulnerable = false
     this.exitDoor = null
@@ -83,68 +83,16 @@ export class LevelScene extends Phaser.Scene {
     // Enable physics on ground
     this.physics.add.existing(this.ground, true) // true = static body
 
-    // Create platforms with random count (2-7)
-    this.platforms = this.physics.add.staticGroup()
-    this.platformPositions = [] // Store for collectible placement
+    // Generate platforms using PlatformGenerator
+    const platformGenerator = new PlatformGenerator(this, this.rng, {
+      width,
+      height,
+      groundY
+    })
 
-    const platformCount = this.rng.nextInt(2, 8) // 2-7 platforms
-    const spacing = (width - 200) / (platformCount + 1) // Distribute across screen
-
-    // Player can jump 100 units. Ground is at height-50, so player can reach height-150
-    // groundY already declared above at line 74
-    const maxJumpReach = groundY - 100 // y=450 for height=600
-    const minPlatformY = maxJumpReach - 20 // y=430 (slightly higher for safety)
-    const maxPlatformY = groundY - 30 // y=520 (at least 30 units above ground)
-
-    const minHorizontalSpacing = 60
-    const minVerticalSpacing = 40
-
-    for (let i = 0; i < platformCount; i++) {
-      // Variable platform size: 5-11 characters
-      const platformLength = this.rng.nextInt(5, 12) // 5-11
-      const platformArt = "═".repeat(platformLength)
-      const platformWidth = platformLength * 10 // Approximate width per character
-
-      let x, y, attempts = 0
-      let validPosition = false
-
-      // Try to find a valid position (max 10 attempts)
-      while (!validPosition && attempts < 10) {
-        // X position: evenly spaced across level with small random offset
-        const baseX = 100 + spacing * (i + 1)
-        x = baseX + this.rng.nextFloat(-20, 20)
-
-        // Y position: random height within reachable range
-        y = minPlatformY + this.rng.nextFloat(0, maxPlatformY - minPlatformY)
-
-        // Check for overlaps with existing platforms
-        validPosition = true
-        for (const existing of this.platformPositions) {
-          const xDist = Math.abs(x - existing.x)
-          const yDist = Math.abs(y - existing.y)
-
-          // Check if too close horizontally and vertically
-          if (xDist < minHorizontalSpacing && yDist < minVerticalSpacing) {
-            validPosition = false
-            break
-          }
-        }
-
-        attempts++
-      }
-
-      const platform = this.add.text(x, y, platformArt, {
-        fontFamily: "Courier New, monospace",
-        fontSize: "16px",
-        color: "#888888"
-      })
-      this.platforms.add(platform)
-
-      // Store position for collectible placement (include width for better placement)
-      this.platformPositions.push({ x, y, width: platformWidth })
-    }
-
-    console.log(`✓ Created ${platformCount} platforms (all within jump reach)`)
+    const { platformGroup, positions } = platformGenerator.generate()
+    this.platforms = platformGroup
+    this.platformPositions = positions
   }
 
   createPlayer() {
@@ -187,257 +135,36 @@ export class LevelScene extends Phaser.Scene {
   }
 
   createCollectibles() {
-    console.log("🎨 createCollectibles called")
-    console.log("📦 Level data:", this.levelData)
-    console.log("⚙️ Level config:", this.levelData?.config)
-
-    // ASCII art for collectibles
-    const collectibleArt = {
-      "Ruby": {
-        art: " /\\ \n<  >\n \\/ ",
-        color: "#FF0066"
-      },
-      "JavaScript": {
-        art: "┌────┐\n│ JS │\n└────┘",
-        color: "#F7DF1E"
-      },
-      "Git": {
-        art: "  |  \n ─┼─ \n  |  ",
-        color: "#F05032"
-      },
-      "Rails": {
-        art: "╔═╗─╔\n╠╦╝╦║\n╚╩═╩╝",
-        color: "#CC0000"
-      },
-      "Testing": {
-        art: " ✓ \n[T]\n ✓ ",
-        color: "#00FF00"
-      },
-      "PostgreSQL": {
-        art: "╔═══╗\n║ ⚊ ║\n╚═══╝",
-        color: "#336791"
-      },
-      "React": {
-        art: "     \n< ⚛ >\n     ",
-        color: "#61DAFB"
-      }
-    }
-
-    // Get collectibles from level config
-    const collectibles = this.levelData.config?.collectibles || []
-    if (collectibles.length === 0) {
-      console.log("⚠ No collectibles configured for this level")
-      return
-    }
-
-    // Create physics group for collectibles
-    this.collectiblesGroup = this.physics.add.group({
-      allowGravity: false,
-      immovable: true
-    })
-
-    // Position collectibles independently with varied placement strategies
-    const width = this.cameras.main.width
-    const groundY = this.cameras.main.height - 50
-
-    collectibles.forEach((name, index) => {
-      const collectibleData = collectibleArt[name]
-      if (!collectibleData) {
-        console.warn(`Unknown collectible: ${name}`)
-        return
-      }
-
-      let x, y
-      const placementType = this.rng.next()
-
-      if (placementType < 0.3 || this.platformPositions.length === 0) {
-        // 30% chance: Place on ground level (or always if no platforms)
-        x = 100 + this.rng.nextFloat(0, width - 200)
-        y = groundY - 60 - this.rng.nextFloat(0, 40) // 60-100 units above ground
-        console.log(`💎 ${name} placed on GROUND at x=${x}, y=${y}`)
-
-      } else if (placementType < 0.7) {
-        // 40% chance: Place near a random platform
-        const platform = this.rng.choice(this.platformPositions)
-
-        // Above or below platform (within jump reach ~80 units)
-        const aboveOrBelow = this.rng.nextBoolean() ? -1 : 1
-        const verticalOffset = 40 + this.rng.nextFloat(0, 40) // 40-80 units away
-
-        // Horizontal offset from platform
-        const horizontalOffset = this.rng.nextFloat(-50, 50)
-
-        x = platform.x + horizontalOffset
-        y = platform.y + (aboveOrBelow * verticalOffset)
-        console.log(`💎 ${name} placed ${aboveOrBelow > 0 ? 'BELOW' : 'ABOVE'} platform at x=${x}, y=${y}`)
-
-      } else {
-        // 30% chance: Place between two platforms (if we have 2+)
-        if (this.platformPositions.length >= 2) {
-          const idx1 = this.rng.nextInt(0, this.platformPositions.length)
-          let idx2 = this.rng.nextInt(0, this.platformPositions.length)
-          while (idx2 === idx1 && this.platformPositions.length > 1) {
-            idx2 = this.rng.nextInt(0, this.platformPositions.length)
-          }
-
-          const platform1 = this.platformPositions[idx1]
-          const platform2 = this.platformPositions[idx2]
-
-          // Midpoint between platforms
-          x = (platform1.x + platform2.x) / 2 + this.rng.nextFloat(-25, 25)
-          y = (platform1.y + platform2.y) / 2 + this.rng.nextFloat(-30, 30)
-
-          console.log(`💎 ${name} placed BETWEEN platforms at x=${x}, y=${y}`)
-        } else {
-          // Fallback to ground if not enough platforms
-          x = 100 + this.rng.nextFloat(0, width - 200)
-          y = groundY - 60 - this.rng.nextFloat(0, 40)
-          console.log(`💎 ${name} placed on GROUND (fallback) at x=${x}, y=${y}`)
-        }
-      }
-
-      // Ensure collectible stays within bounds
-      x = Math.max(50, Math.min(width - 50, x))
-      y = Math.max(50, Math.min(groundY - 30, y))
-
-      const collectible = this.add.text(x, y, collectibleData.art, {
-        fontFamily: "Courier New, monospace",
-        fontSize: "16px",
-        color: collectibleData.color,
-        align: "center",
-        backgroundColor: "#222222"
-      }).setOrigin(0.5)
-
-      // Set depth to ensure it's above other elements
-      collectible.setDepth(10)
-
-      // Add to physics group
-      this.physics.add.existing(collectible)
-      collectible.body.setAllowGravity(false) // Float in place
-      collectible.body.setImmovable(true) // Don't move from collisions
-      collectible.body.setVelocity(0, 0) // Ensure no movement
-      // Tighter hitbox for collectibles
-      collectible.body.setSize(30, 30)
-      collectible.body.setOffset(5, 5)
-      this.collectiblesGroup.add(collectible)
-
-      // Store name for reference
-      collectible.setData("name", name)
-
-      // Add floating animation
-      this.tweens.add({
-        targets: collectible,
-        y: collectible.y - 10,
-        duration: 1000 + (index * 200), // Stagger animations
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut'
-      })
-
-      // Add subtle scale pulse
-      this.tweens.add({
-        targets: collectible,
-        scaleX: 1.1,
-        scaleY: 1.1,
-        duration: 800 + (index * 150),
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut'
-      })
-    })
-
-    // Set up collision with player
-    this.physics.add.overlap(
-      this.player,
-      this.collectiblesGroup,
-      this.collectItem,
-      null,
-      this
+    // Initialize CollectibleManager
+    this.collectibleManager = new CollectibleManager(
+      this,
+      this.platformPositions,
+      this.rng,
+      this.soundManager
     )
 
-    console.log(`✓ Created ${collectibles.length} collectibles`)
-  }
+    // Create collectibles
+    const collectibles = this.levelData.config?.collectibles || []
+    this.collectibleManager.create(collectibles)
 
-  collectItem(player, collectible) {
-    const name = collectible.getData("name")
-    console.log(`✨ Collected: ${name}`)
+    // Setup collision with player
+    this.collectibleManager.setupCollision(this.player)
 
-    // Visual effect - popup text
-    const popupText = this.add.text(collectible.x, collectible.y - 30, `+${name}!`, {
-      fontFamily: "Courier New, monospace",
-      fontSize: "14px",
-      color: "#FFFF00"
-    }).setOrigin(0.5).setDepth(50)
+    // Register collection callback
+    this.collectibleManager.onCollect((data) => {
+      this.updateCollectiblesUI()
 
-    // Animate popup
-    this.tweens.add({
-      targets: popupText,
-      y: popupText.y - 40,
-      alpha: 0,
-      duration: 800,
-      ease: 'Power2',
-      onComplete: () => popupText.destroy()
+      // Spawn exit door when all collectibles collected
+      if (data.isComplete) {
+        this.spawnExitDoor()
+      }
     })
-
-    // Create particle effect
-    this.createCollectParticles(collectible.x, collectible.y, collectible.style.color)
-
-    // Play collect sound
-    this.soundManager.playCollect()
-
-    // Scale up and fade out collectible before destroying
-    this.tweens.add({
-      targets: collectible,
-      scaleX: 2,
-      scaleY: 2,
-      alpha: 0,
-      duration: 300,
-      ease: 'Power2',
-      onComplete: () => collectible.destroy()
-    })
-
-    // Update counter
-    this.collectedCount++
-    this.updateCollectiblesUI()
-
-    // Check if all collectibles collected
-    const totalCollectibles = this.levelData.config?.collectibles?.length || 0
-    if (this.collectedCount >= totalCollectibles) {
-      this.spawnExitDoor()
-    }
-
-    // TODO: Track in analytics
-  }
-
-  createCollectParticles(x, y, color) {
-    // Create simple particle burst using text characters
-    const particles = ['*', '+', '·', '•']
-
-    for (let i = 0; i < 8; i++) {
-      const particle = this.add.text(x, y, particles[i % particles.length], {
-        fontFamily: "Courier New, monospace",
-        fontSize: "12px",
-        color: color
-      }).setOrigin(0.5).setDepth(40)
-
-      const angle = (Math.PI * 2 / 8) * i
-      const distance = 50
-
-      this.tweens.add({
-        targets: particle,
-        x: x + Math.cos(angle) * distance,
-        y: y + Math.sin(angle) * distance,
-        alpha: 0,
-        duration: 600,
-        ease: 'Power2',
-        onComplete: () => particle.destroy()
-      })
-    }
   }
 
   updateCollectiblesUI() {
-    const total = this.levelData.config?.collectibles?.length || 0
-    this.collectiblesText.setText(`Items: ${this.collectedCount}/${total}`)
+    const collected = this.collectibleManager.collectedCount
+    const total = this.collectibleManager.totalCount
+    this.collectiblesText.setText(`Items: ${collected}/${total}`)
   }
 
   spawnExitDoor() {
@@ -602,181 +329,47 @@ export class LevelScene extends Phaser.Scene {
   }
 
   createEnemies() {
-    console.log("👾 createEnemies called")
-
-    // ASCII art for enemies with animation frames
-    const enemyArt = {
-      "bug_merge_conflict": {
-        frames: [
-          " /\\ \n(XX)\n \\/ ",
-          " /\\ \n(><)\n \\/ "
-        ],
-        color: "#FF0000",
-        speed: 50
-      },
-      "memory_leak": {
-        frames: [
-          "~~~~\n || \n \\/ ",
-          "~~~~\n || \n  v "
-        ],
-        color: "#00FFFF",
-        speed: 30
-      },
-      "tech_debt": {
-        frames: [
-          "╔══╗\n║XX║\n╚══╝",
-          "╔══╗\n║><║\n╚══╝"
-        ],
-        color: "#AA5500",
-        speed: 40
-      },
-      "broken_build": {
-        frames: [
-          " ___ \n|! !|\n|___|",
-          " ___ \n|!!!|\n|___|"
-        ],
-        color: "#FF0000",
-        speed: 0
-      }
-    }
-
-    // Get enemies from level config
-    const enemies = this.levelData.config?.enemies || []
-    if (enemies.length === 0) {
-      console.log("⚠ No enemies configured for this level")
-      return
-    }
-
-    // Create physics group for enemies
-    this.enemiesGroup = this.physics.add.group({
-      allowGravity: true,
-      immovable: false
-    })
-
-    const width = this.cameras.main.width
-    const groundY = this.cameras.main.height - 50
-
-    enemies.forEach((type, index) => {
-      const enemyData = enemyArt[type]
-      if (!enemyData) {
-        console.warn(`Unknown enemy type: ${type}`)
-        return
-      }
-
-      // Position enemies at different locations
-      const x = 200 + (index * 250)
-      const y = groundY - 80
-
-      console.log(`👾 Creating enemy ${type} at x=${x}, y=${y}`)
-
-      const enemy = this.add.text(x, y, enemyData.frames[0], {
-        fontFamily: "Courier New, monospace",
-        fontSize: "14px",
-        color: enemyData.color,
-        align: "center",
-        backgroundColor: "#000000"
-      }).setOrigin(0.5)
-
-      enemy.setDepth(5)
-
-      // Add physics
-      this.physics.add.existing(enemy)
-      enemy.body.setCollideWorldBounds(true)
-      enemy.body.setBounce(0)
-      // Tighter hitbox - only visible enemy area
-      enemy.body.setSize(25, 35)
-      enemy.body.setOffset(5, 3) // Center the hitbox
-      this.enemiesGroup.add(enemy)
-
-      // Set initial movement direction and speed
-      enemy.setData("speed", enemyData.speed)
-      enemy.setData("direction", 1) // 1 = right, -1 = left
-      enemy.setData("type", type)
-      enemy.setData("frames", enemyData.frames)
-      enemy.setData("frameIndex", 0)
-      enemy.setData("frameTimer", 0)
-      enemy.body.setVelocityX(enemyData.speed)
-
-      // Collide with ground and platforms
-      this.physics.add.collider(enemy, this.ground)
-      this.physics.add.collider(enemy, this.platforms)
-    })
-
-    // Set up collision with player (damage)
-    this.physics.add.overlap(
-      this.player,
-      this.enemiesGroup,
-      this.hitEnemy,
-      null,
-      this
+    // Initialize EnemyManager
+    this.enemyManager = new EnemyManager(
+      this,
+      this.ground,
+      this.platforms,
+      this.soundManager
     )
 
-    console.log(`✓ Created ${enemies.length} enemies`)
-  }
+    // Create enemies
+    const enemies = this.levelData.config?.enemies || []
+    this.enemyManager.create(enemies)
 
-  hitEnemy(player, enemy) {
-    if (this.isInvulnerable) return
+    // Setup collision with player
+    this.enemyManager.setupCollision(this.player, (player, enemy) => {
+      if (!this.isInvulnerable) {
+        this.enemyManager.handleCollision(player, enemy, () => {
+          // Take damage
+          this.playerHealth--
+          this.updateHealthUI()
 
-    console.log(`💥 Hit enemy: ${enemy.getData("type")}`)
+          // Invulnerability frames with flicker
+          this.isInvulnerable = true
+          this.tweens.add({
+            targets: this.player,
+            alpha: 0.3,
+            duration: 100,
+            yoyo: true,
+            repeat: 9,
+            onComplete: () => {
+              this.isInvulnerable = false
+              this.player.setAlpha(1)
+            }
+          })
 
-    // Take damage
-    this.playerHealth--
-    this.updateHealthUI()
-
-    // Play damage sound
-    this.soundManager.playDamage()
-
-    // Screen shake
-    this.cameras.main.shake(200, 0.01)
-
-    // Flash screen red
-    this.cameras.main.flash(200, 255, 0, 0, false, (camera, progress) => {
-      if (progress === 1) {
-        // Flash complete
+          // Check for death
+          if (this.playerHealth <= 0) {
+            this.playerDeath()
+          }
+        })
       }
     })
-
-    // Damage popup
-    const damageText = this.add.text(player.x, player.y - 50, "-1 HP", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "16px",
-      color: "#FF0000"
-    }).setOrigin(0.5).setDepth(50)
-
-    this.tweens.add({
-      targets: damageText,
-      y: damageText.y - 30,
-      alpha: 0,
-      duration: 600,
-      ease: 'Power2',
-      onComplete: () => damageText.destroy()
-    })
-
-    // Invulnerability frames (1 second) with flicker
-    this.isInvulnerable = true
-
-    // Create flicker effect
-    this.tweens.add({
-      targets: this.player,
-      alpha: 0.3,
-      duration: 100,
-      yoyo: true,
-      repeat: 9, // Flicker 10 times
-      onComplete: () => {
-        this.isInvulnerable = false
-        this.player.setAlpha(1)
-      }
-    })
-
-    // Knockback
-    const knockbackDirection = player.x < enemy.x ? -1 : 1
-    player.body.setVelocityX(knockbackDirection * 300)
-    player.body.setVelocityY(-200)
-
-    // Check for death
-    if (this.playerHealth <= 0) {
-      this.playerDeath()
-    }
   }
 
   playerDeath() {
@@ -943,37 +536,9 @@ export class LevelScene extends Phaser.Scene {
     this.updatePlayerAnimation(isMoving, delta)
 
     // Enemy AI - patrol left-right
-    if (this.enemiesGroup) {
-      this.enemiesGroup.children.entries.forEach(enemy => {
-        if (!enemy.body) return
-
-        const speed = enemy.getData("speed")
-        const direction = enemy.getData("direction")
-
-        // Simple patrol: reverse direction at world bounds
-        if (enemy.body.blocked.right || enemy.x >= this.cameras.main.width - 50) {
-          enemy.setData("direction", -1)
-          enemy.body.setVelocityX(-speed)
-        } else if (enemy.body.blocked.left || enemy.x <= 50) {
-          enemy.setData("direction", 1)
-          enemy.body.setVelocityX(speed)
-        }
-
-        // Update enemy animation
-        const frames = enemy.getData("frames")
-        if (frames && frames.length > 1) {
-          let frameTimer = enemy.getData("frameTimer") + delta
-
-          if (frameTimer >= 300) { // Change frame every 300ms
-            frameTimer = 0
-            const frameIndex = (enemy.getData("frameIndex") + 1) % frames.length
-            enemy.setData("frameIndex", frameIndex)
-            enemy.setText(frames[frameIndex])
-          }
-
-          enemy.setData("frameTimer", frameTimer)
-        }
-      })
+    // Update enemies (AI and animation)
+    if (this.enemyManager) {
+      this.enemyManager.update(delta)
     }
   }
 }
