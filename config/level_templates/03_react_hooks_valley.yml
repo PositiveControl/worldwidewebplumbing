@@ -49,7 +49,10 @@ enemies:
     stats:
       speed: 60
       damage: 2
-      health: 1
+      health: 3
+    combat:
+      weakness: ["useEffect"]        # Proper dependency array stops the loop!
+      resistance: ["useState"]       # State alone won't fix missing deps
 
   - type: "stale_closure"
     name: "Stale Closure"
@@ -66,7 +69,10 @@ enemies:
     stats:
       speed: 40
       damage: 1
-      health: 2
+      health: 4
+    combat:
+      weakness: ["useState"]         # Fresh state fixes stale closures
+      resistance: ["useEffect"]      # Effects don't solve closure issues
 
 platforms:
   count: 10

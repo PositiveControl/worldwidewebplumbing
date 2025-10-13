@@ -58,7 +58,10 @@ enemies:
     stats:
       speed: 40
       damage: 2
-      health: 1
+      health: 4
+    combat:
+      weakness: ["POST /login"]      # Proper auth fixes backend errors
+      resistance: ["GET /users"]     # Reading data doesn't fix server errors
 
   - type: "status_404"
     name: "Not Found"
@@ -75,7 +78,10 @@ enemies:
     stats:
       speed: 50
       damage: 1
-      health: 1
+      health: 2
+    combat:
+      weakness: ["GET /users"]       # Finding the right endpoint!
+      resistance: ["Status 429"]     # Rate limiting won't help find endpoints
 
 platforms:
   count: 8

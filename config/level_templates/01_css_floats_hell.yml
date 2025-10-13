@@ -58,7 +58,10 @@ enemies:
     stats:
       speed: 0
       damage: 1
-      health: 1
+      health: 3
+    combat:
+      weakness: ["overflow: hidden"]  # Clearfix hack is super effective!
+      resistance: ["float: left"]     # More floats don't help
 
 platforms:
   count: 6

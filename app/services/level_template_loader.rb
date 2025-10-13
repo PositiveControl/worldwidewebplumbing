@@ -103,7 +103,8 @@ class LevelTemplateLoader
             behavior: e['behavior'] || 'static',
             spawn_strategy: e['spawn_strategy'] || 'ground',
             art: e['art'],
-            stats: e['stats']
+            stats: e['stats'],
+            combat: e['combat']
           }
         }
       }
