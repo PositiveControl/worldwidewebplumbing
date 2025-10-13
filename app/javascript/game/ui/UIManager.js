@@ -14,7 +14,6 @@
  */
 
 import * as Phaser from "phaser"
-import { CollectionLegendUI } from "game/ui/CollectionLegendUI"
 
 export class UIManager {
   constructor(scene) {
@@ -25,8 +24,11 @@ export class UIManager {
     this.collectiblesText = null
     this.sessionTotalText = null
     this.seedText = null
-    this.collectionLegend = null
     this.levelCompleteElements = []
+
+    // Skill inventory UI (Phase 4)
+    this.skillBarSlots = [] // Array of 10 slot UI elements
+    this.allSkillNames = [] // All available skill names in level
 
     // Level complete state
     this.isLevelCompleteActive = false
@@ -78,14 +80,136 @@ export class UIManager {
       }).setDepth(200)
     }
 
-    // Collection legend (session-wide progress)
-    this.collectionLegend = new CollectionLegendUI(this.scene)
-    this.collectionLegend.create(config.collectibleDefinitions || [])
-
-    // Store reference in scene for CollectibleManager to access
-    this.scene.collectionLegend = this.collectionLegend
+    // Skill inventory UI (Phase 4) - replaces collection legend
+    this.createSkillInventoryBar(config.collectibleDefinitions || [])
 
     console.log("✓ UI created")
+  }
+
+  /**
+   * Create skill inventory UI on left side of screen
+   * Skills appear dynamically as they're collected, in collection order
+   * @param {Array} collectibleDefinitions - All collectible skill definitions from level
+   */
+  createSkillInventoryBar(collectibleDefinitions = []) {
+    // Extract skill names from collectible definitions (for reference)
+    this.allSkillNames = collectibleDefinitions
+      .map(def => def.name)
+      .filter(name => name) // Remove undefined/null
+      .slice(0, 10) // Max 10 skills
+
+    // Skill bar slots will be created dynamically as skills are collected
+    // This is just initialization
+    console.log(`✓ Skill inventory UI ready (${this.allSkillNames.length} skills available in level)`)
+  }
+
+  /**
+   * Update skill inventory UI based on collected skills
+   * Creates/updates slots dynamically in collection order
+   * @param {Object} skillInventoryManager - Reference to SkillInventoryManager
+   */
+  updateSkillInventoryBar(skillInventoryManager) {
+    if (!skillInventoryManager) return
+
+    const collectedSkills = skillInventoryManager.getSkills()
+    const currentCount = collectedSkills.length
+
+    // Create new slots for any newly collected skills
+    for (let slotIndex = this.skillBarSlots.length; slotIndex < currentCount; slotIndex++) {
+      const skillName = collectedSkills[slotIndex]
+      this.createSkillSlot(slotIndex, skillName)
+    }
+  }
+
+  /**
+   * Create a single skill slot UI element
+   * @param {number} slotIndex - Slot index (0-9)
+   * @param {string} skillName - Name of the skill
+   * @private
+   */
+  createSkillSlot(slotIndex, skillName) {
+    const slotWidth = 150
+    const slotHeight = 40
+    const slotSpacing = 3
+    const startX = 10
+    const startY = 80
+
+    const x = startX
+    const y = startY + (slotIndex * (slotHeight + slotSpacing))
+
+    // Slot background
+    const slotBg = this.scene.add.rectangle(x, y, slotWidth, slotHeight, 0x2a3d2a)
+      .setOrigin(0)
+      .setDepth(90)
+      .setAlpha(1.0)
+
+    // Slot border (green for collected)
+    const slotBorder = this.scene.add.rectangle(x, y, slotWidth, slotHeight)
+      .setOrigin(0)
+      .setStrokeStyle(2, 0x00cc00)
+      .setDepth(91)
+
+    // Key binding label - actual key for this slot
+    const keyLabel = slotIndex === 9 ? "0" : String(slotIndex + 1)
+    const keyText = this.scene.add.text(x + 6, y + slotHeight / 2, keyLabel, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "14px",
+      color: "#00ff00",
+      fontStyle: "bold"
+    }).setOrigin(0, 0.5).setDepth(92)
+
+    // Skill icon
+    const skillIcon = this.getSkillIcon(skillName)
+    const iconText = this.scene.add.text(x + 24, y + slotHeight / 2, skillIcon, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#ffffff",
+      fontStyle: "bold"
+    }).setOrigin(0, 0.5).setDepth(92)
+
+    // Skill name
+    const nameText = this.scene.add.text(x + 45, y + slotHeight / 2, skillName, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "11px",
+      color: "#cccccc"
+    }).setOrigin(0, 0.5).setDepth(92)
+
+    // Store slot reference
+    this.skillBarSlots.push({
+      slot: slotIndex,
+      skillName: skillName,
+      slotBg,
+      slotBorder,
+      keyText,
+      iconText,
+      nameText,
+      isCollected: true
+    })
+
+    console.log(`✓ Created slot ${slotIndex + 1} (key: ${keyLabel}) for skill "${skillName}"`)
+  }
+
+  /**
+   * Get icon/abbreviation for a skill
+   * @param {string} skillName - Name of the skill
+   * @returns {string} - Icon or abbreviation
+   * @private
+   */
+  getSkillIcon(skillName) {
+    const skillIcons = {
+      "Ruby": "◆",
+      "JavaScript": "JS",
+      "Git": "±",
+      "Rails": "╬",
+      "Testing": "✓",
+      "PostgreSQL": "⚊",
+      "React": "⚛",
+      "TypeScript": "TS",
+      "Docker": "🐋",
+      "AWS": "☁"
+    }
+
+    return skillIcons[skillName] || skillName.substring(0, 2).toUpperCase()
   }
 
   /**
@@ -277,10 +401,15 @@ export class UIManager {
     if (this.sessionTotalText) this.sessionTotalText.destroy()
     if (this.seedText) this.seedText.destroy()
 
-    if (this.collectionLegend) {
-      this.collectionLegend.destroy()
-      this.collectionLegend = null
-    }
+    // Clean up skill bar slots
+    this.skillBarSlots.forEach(slot => {
+      if (slot.slotBg) slot.slotBg.destroy()
+      if (slot.slotBorder) slot.slotBorder.destroy()
+      if (slot.keyText) slot.keyText.destroy()
+      if (slot.iconText) slot.iconText.destroy()
+      if (slot.nameText) slot.nameText.destroy()
+    })
+    this.skillBarSlots = []
 
     this.levelCompleteElements.forEach(element => {
       if (element) element.destroy()

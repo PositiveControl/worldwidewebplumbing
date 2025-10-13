@@ -259,6 +259,11 @@ export class LevelScene extends Phaser.Scene {
         const added = this.skillInventoryManager.addSkill(data.name)
         if (added) {
           console.log(`🎒 Added skill "${data.name}" to inventory (${this.skillInventoryManager.getSkillCount()}/10)`)
+
+          // Update skill bar UI
+          if (this.uiManager) {
+            this.uiManager.updateSkillInventoryBar(this.skillInventoryManager)
+          }
         }
       }
 
@@ -483,7 +488,6 @@ export class LevelScene extends Phaser.Scene {
     this.enemyManager = null
     this.levelFlowManager = null
     this.inputController = null
-    this.collectionLegend = null
     this.skillInventoryManager = null
   }
 }

@@ -88,6 +88,14 @@ export class SkillInventoryManager {
   }
 
   /**
+   * Get skills array (alias for getInventory)
+   * @returns {Array<string>} - Array of skill names
+   */
+  getSkills() {
+    return this.getInventory()
+  }
+
+  /**
    * Get number of skills in inventory
    * @returns {number} - Count of collected skills
    */
