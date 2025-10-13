@@ -159,6 +159,10 @@ export class MenuScene extends Phaser.Scene {
     console.log("🎮 Starting new game from Level 1")
     // Clear save data on new game
     this.registry.remove('saveData')
+    // Reset session total collectibles to 0
+    this.registry.set('sessionTotalCollectibles', 0)
+    // Reset collected item types
+    this.registry.set('collectedItemTypes', [])
     this.scene.start("LevelScene", { levelId: 1 })
   }
 

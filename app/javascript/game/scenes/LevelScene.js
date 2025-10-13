@@ -8,6 +8,10 @@ import { LevelFlowManager } from "game/managers/LevelFlowManager"
 import { PlayerController } from "game/entities/PlayerController"
 import { UIManager } from "game/ui/UIManager"
 import { InputController } from "game/input/InputController"
+import { TooltipManager } from "game/ui/TooltipManager"
+import { InteractionModal } from "game/ui/InteractionModal"
+import { ContinueModal } from "game/ui/ContinueModal"
+import { LevelTransitionManager } from "game/ui/LevelTransitionManager"
 
 /**
  * LevelScene - Main game level orchestrator
@@ -44,6 +48,15 @@ export class LevelScene extends Phaser.Scene {
 
     this.initializeSoundManager()
     await this.loadLevelData()
+
+    // Only show intro if level data loaded successfully
+    if (this.levelData && this.levelData.id) {
+      this.transitionManager = new LevelTransitionManager(this)
+      this.transitionManager.showLevelIntro(this.levelData, () => {
+        console.log("✓ Level intro complete")
+      })
+    }
+
     this.createLevel()
     this.initializeManagers()
     this.createCollectibles()
@@ -71,7 +84,8 @@ export class LevelScene extends Phaser.Scene {
   initializeManagers() {
     // Player
     this.playerController = new PlayerController(this, this.soundManager, {
-      startY: this.cameras.main.height - 150
+      startY: this.cameras.main.height - 150,
+      onDeath: () => this.handlePlayerDeath()
     })
     this.playerController.create()
     this.playerController.setupCollisions(this.ground, this.platforms)
@@ -81,9 +95,14 @@ export class LevelScene extends Phaser.Scene {
     this.uiManager = new UIManager(this)
     this.uiManager.create({
       levelSeed: this.levelSeed,
-      totalCollectibles: this.levelData.config?.collectibles?.length || 0,
+      totalCollectibles: this.levelData.config?.collectibles?.types?.length || 0,
       maxHealth: this.playerController.getMaxHealth()
     })
+
+    // Interaction UI
+    this.tooltipManager = new TooltipManager(this)
+    this.interactionModal = new InteractionModal(this)
+    this.continueModal = new ContinueModal(this)
 
     // Level Flow
     this.levelFlowManager = new LevelFlowManager(
@@ -97,6 +116,7 @@ export class LevelScene extends Phaser.Scene {
     this.inputController = new InputController(this)
     this.inputController.setup()
     this.setupTouchControls()
+    this.setupInteractionKey()
   }
 
   /**
@@ -109,6 +129,13 @@ export class LevelScene extends Phaser.Scene {
         this.soundManager.playJump()
       }
     })
+  }
+
+  /**
+   * Setup interaction key (space bar)
+   */
+  setupInteractionKey() {
+    this.interactionKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
   }
 
   /**
@@ -179,7 +206,9 @@ export class LevelScene extends Phaser.Scene {
       groundY
     })
 
-    const { platformGroup, positions } = platformGenerator.generate()
+    // Pass platform template config if available
+    const platformConfig = this.levelData.config?.platforms
+    const { platformGroup, positions } = platformGenerator.generate(platformConfig)
     this.platforms = platformGroup
     this.platformPositions = positions
   }
@@ -199,7 +228,8 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    const collectibles = this.levelData.config?.collectibles || []
+    // Extract collectible types array from template config
+    const collectibles = this.levelData.config?.collectibles?.types || []
     this.collectibleManager.create(collectibles)
     this.collectibleManager.setupCollision(this.player)
 
@@ -227,7 +257,8 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    const enemies = this.levelData.config?.enemies || []
+    // Extract enemy types array from template config
+    const enemies = this.levelData.config?.enemies?.types || []
     this.enemyManager.create(enemies)
 
     // Setup collision with player
@@ -266,6 +297,55 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // ============================================================================
+  // DEATH / CONTINUE
+  // ============================================================================
+
+  /**
+   * Handle player death - show continue modal
+   */
+  handlePlayerDeath() {
+    console.log("💀 LevelScene: Player died, showing continue modal")
+
+    // Hide tooltips
+    if (this.tooltipManager) {
+      this.tooltipManager.hide()
+    }
+
+    // Show continue modal
+    if (this.continueModal) {
+      this.continueModal.show({
+        onAccept: () => this.restartLevel(),
+        onDecline: () => this.returnToMenu()
+      })
+    }
+  }
+
+  /**
+   * Restart current level (continue after death)
+   */
+  restartLevel() {
+    console.log("♻️ LevelScene: Restarting level")
+
+    // Respawn player
+    if (this.playerController) {
+      this.playerController.respawn()
+    }
+
+    // Update UI
+    if (this.uiManager) {
+      this.updateHealthUI()
+    }
+  }
+
+  /**
+   * Return to main menu (give up)
+   */
+  returnToMenu() {
+    console.log("🏠 LevelScene: Returning to menu")
+    this.scene.start("MenuScene")
+  }
+
+  // ============================================================================
   // GAME LOOP
   // ============================================================================
 
@@ -275,10 +355,25 @@ export class LevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || !this.player.body || !this.inputController?.isReady()) return
 
-    // Don't allow movement if level is complete
-    if (this.levelFlowManager.getIsComplete()) {
+    // Don't allow movement if level is complete, modal is active, or transitioning
+    if (this.levelFlowManager.getIsComplete() ||
+        this.interactionModal?.getIsActive() ||
+        this.continueModal?.getIsActive() ||
+        this.transitionManager?.getIsTransitioning()) {
       this.playerController.stopMovement()
       return
+    }
+
+    // Update collectible proximity detection and tooltips
+    if (this.collectibleManager) {
+      this.collectibleManager.update(this.player)
+    }
+
+    // Check for interaction key press (space)
+    if (Phaser.Input.Keyboard.JustDown(this.interactionKey)) {
+      if (this.collectibleManager) {
+        this.collectibleManager.tryInteract()
+      }
     }
 
     // Get input state from InputController
@@ -292,5 +387,47 @@ export class LevelScene extends Phaser.Scene {
     if (this.enemyManager) {
       this.enemyManager.update(delta)
     }
+  }
+
+  /**
+   * Cleanup when scene shuts down
+   */
+  shutdown() {
+    console.log("🧹 LevelScene: Cleaning up...")
+
+    // Destroy UI manager
+    if (this.uiManager) {
+      this.uiManager.destroy()
+      this.uiManager = null
+    }
+
+    // Destroy interaction UI
+    if (this.tooltipManager) {
+      this.tooltipManager.destroy()
+      this.tooltipManager = null
+    }
+
+    if (this.interactionModal) {
+      this.interactionModal.destroy()
+      this.interactionModal = null
+    }
+
+    if (this.continueModal) {
+      this.continueModal.destroy()
+      this.continueModal = null
+    }
+
+    if (this.transitionManager) {
+      this.transitionManager.destroy()
+      this.transitionManager = null
+    }
+
+    // Clear references
+    this.playerController = null
+    this.collectibleManager = null
+    this.enemyManager = null
+    this.levelFlowManager = null
+    this.inputController = null
+    this.collectionLegend = null
   }
 }

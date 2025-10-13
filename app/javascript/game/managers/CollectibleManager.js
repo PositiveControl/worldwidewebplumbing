@@ -8,7 +8,10 @@
  * - Handle collection events and callbacks
  * - Create particle effects and animations
  * - Track collection progress
+ * - Manage interaction flow (tooltips, modals)
  */
+
+import * as Phaser from "phaser"
 
 export class CollectibleManager {
   constructor(scene, platformPositions, rng, soundManager) {
@@ -21,6 +24,10 @@ export class CollectibleManager {
     this._collectedCount = 0
     this._totalCount = 0
     this.collectionCallbacks = []
+
+    // Interaction state
+    this.nearestCollectible = null
+    this.interactionRange = 80
 
     // Collectible art definitions
     this.collectibleArt = {
@@ -202,8 +209,28 @@ export class CollectibleManager {
    * @param {Phaser.GameObjects.Text} collectible - The collectible sprite
    */
   handleCollection(collectible) {
+    // Disable physics body immediately to prevent multiple collections
+    if (!collectible.body || !collectible.body.enable) {
+      return // Already collected
+    }
+    collectible.body.enable = false
+
     const name = collectible.getData("name")
+    const collectibleData = this.collectibleArt[name]
     console.log(`✨ Collected: ${name}`)
+
+    // Track collected item type in registry (session-wide)
+    const collectedTypes = this.scene.registry.get('collectedItemTypes') || []
+    if (!collectedTypes.includes(name)) {
+      collectedTypes.push(name)
+      this.scene.registry.set('collectedItemTypes', collectedTypes)
+      console.log(`📋 Added ${name} to collection. Total unique: ${collectedTypes.length}`)
+
+      // Update collection legend
+      if (this.scene.collectionLegend) {
+        this.scene.collectionLegend.markCollected(name, collectibleData.color)
+      }
+    }
 
     // Visual feedback
     this.#showCollectionFeedback(collectible, name)
@@ -214,7 +241,7 @@ export class CollectibleManager {
     // Destroy collectible with animation
     this.#animateDestroy(collectible)
 
-    // Update count
+    // Update per-level count
     this._collectedCount++
 
     // Track analytics
@@ -338,17 +365,110 @@ export class CollectibleManager {
   }
 
   /**
-   * Setup collision detection with player
+   * Setup collision detection with player (no longer auto-collects)
    * @param {Phaser.GameObjects.Text} player - Player sprite
    */
   setupCollision(player) {
-    this.scene.physics.add.overlap(
-      player,
-      this.collectiblesGroup,
-      (p, c) => this.handleCollection(c),
-      null,
-      this
-    )
+    // No automatic collection - now interaction-based
+    // Proximity checking is done in update() method
+  }
+
+  /**
+   * Update proximity detection and tooltips
+   * Called every frame from LevelScene
+   * @param {Object} player - Player sprite
+   */
+  update(player) {
+    if (!this.collectiblesGroup || !player) return
+
+    // Find nearest collectible within interaction range
+    let nearestDist = Infinity
+    let nearestItem = null
+
+    this.collectiblesGroup.children.entries.forEach(collectible => {
+      if (!collectible.body || !collectible.body.enable) return // Skip collected items
+
+      const dist = Phaser.Math.Distance.Between(
+        player.x, player.y,
+        collectible.x, collectible.y
+      )
+
+      if (dist < nearestDist && dist <= this.interactionRange) {
+        nearestDist = dist
+        nearestItem = collectible
+      }
+    })
+
+    // Update nearest collectible and tooltip
+    this.nearestCollectible = nearestItem
+
+    if (this.scene.tooltipManager) {
+      if (nearestItem) {
+        this.scene.tooltipManager.update(player, nearestItem, this.interactionRange)
+      } else {
+        if (this.scene.tooltipManager.getIsVisible()) {
+          this.scene.tooltipManager.hide()
+        }
+      }
+    }
+  }
+
+  /**
+   * Attempt to interact with nearest collectible
+   * Called when player presses interaction key (space)
+   */
+  tryInteract() {
+    if (!this.nearestCollectible) return false
+    if (this.scene.interactionModal?.getIsActive()) return false
+
+    const collectible = this.nearestCollectible
+    const name = collectible.getData("name")
+    const collectibleData = this.collectibleArt[name]
+
+    if (!collectibleData) return false
+
+    console.log(`🤝 Attempting to interact with: ${name}`)
+
+    // Hide tooltip
+    if (this.scene.tooltipManager) {
+      this.scene.tooltipManager.hide()
+    }
+
+    // Show interaction modal
+    if (this.scene.interactionModal) {
+      this.scene.interactionModal.show({
+        name: name,
+        art: collectibleData.art,
+        color: collectibleData.color,
+        description: this.#getCollectibleDescription(name),
+        onAccept: () => {
+          this.handleCollection(collectible)
+        },
+        onDecline: () => {
+          console.log(`❌ Declined: ${name}`)
+        }
+      })
+    }
+
+    return true
+  }
+
+  /**
+   * Get description text for collectible
+   * @private
+   */
+  #getCollectibleDescription(name) {
+    const descriptions = {
+      "Ruby": "A powerful programming language. Accept this skill?",
+      "JavaScript": "The language of the web. Accept this skill?",
+      "Git": "Version control mastery. Accept this skill?",
+      "Rails": "Full-stack web framework. Accept this skill?",
+      "Testing": "Quality assurance expertise. Accept this skill?",
+      "PostgreSQL": "Database management skills. Accept this skill?",
+      "React": "Modern frontend framework. Accept this skill?"
+    }
+
+    return descriptions[name] || "Collect this item?"
   }
 
   /**

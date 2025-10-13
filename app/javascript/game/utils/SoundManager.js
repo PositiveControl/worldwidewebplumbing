@@ -34,6 +34,11 @@ export class SoundManager {
 
     oscillator.start(ctx.currentTime)
     oscillator.stop(ctx.currentTime + 0.1)
+
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
   }
 
   // Collect sound - pleasant chime
@@ -57,6 +62,11 @@ export class SoundManager {
 
     oscillator.start(ctx.currentTime)
     oscillator.stop(ctx.currentTime + 0.2)
+
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
   }
 
   // Damage sound - harsh descending tone
@@ -79,6 +89,11 @@ export class SoundManager {
 
     oscillator.start(ctx.currentTime)
     oscillator.stop(ctx.currentTime + 0.15)
+
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
   }
 
   // Death sound - dramatic descending
@@ -101,6 +116,12 @@ export class SoundManager {
 
     oscillator.start(ctx.currentTime)
     oscillator.stop(ctx.currentTime + 0.4)
+
+    // Disconnect nodes after sound finishes to prevent audio artifacts
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
   }
 
   // Level complete sound - victory jingle
@@ -149,6 +170,38 @@ export class SoundManager {
 
     oscillator.start(ctx.currentTime)
     oscillator.stop(ctx.currentTime + 0.3)
+
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
+  }
+
+  // Countdown beep - short beep for countdown timer
+  playCountdownBeep() {
+    if (!this.enabled) return
+
+    const ctx = this.audioContext
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(440, ctx.currentTime) // A4
+
+    gainNode.gain.setValueAtTime(0.2, ctx.currentTime)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1)
+
+    oscillator.start(ctx.currentTime)
+    oscillator.stop(ctx.currentTime + 0.1)
+
+    // Disconnect nodes after sound finishes to prevent audio artifacts
+    oscillator.onended = () => {
+      gainNode.disconnect()
+      oscillator.disconnect()
+    }
   }
 
   // Toggle sound on/off

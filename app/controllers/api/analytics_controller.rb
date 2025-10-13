@@ -113,6 +113,7 @@ module Api
             level: session.session_state["level"],
             seed: session.session_state["seed"],
             collectibles: session.session_state["collectibles"],
+            total_collectibles: session.session_state["total_collectibles"],
             levels_completed: session.levels_completed,
             deaths: session.deaths
           }

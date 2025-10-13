@@ -32,6 +32,11 @@ pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"
 
 # UI
 pin "game/ui/UIManager", to: "game/ui/UIManager.js"
+pin "game/ui/CollectionLegendUI", to: "game/ui/CollectionLegendUI.js"
+pin "game/ui/InteractionModal", to: "game/ui/InteractionModal.js"
+pin "game/ui/TooltipManager", to: "game/ui/TooltipManager.js"
+pin "game/ui/ContinueModal", to: "game/ui/ContinueModal.js"
+pin "game/ui/LevelTransitionManager", to: "game/ui/LevelTransitionManager.js"
 
 # Input
 pin "game/input/InputController", to: "game/input/InputController.js"

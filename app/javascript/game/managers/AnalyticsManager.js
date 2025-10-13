@@ -84,10 +84,20 @@ export class AnalyticsManager {
 
       // Check for saved game
       if (this.saveData && this.saveData.level) {
-        console.log(`  💾 Save data found: Level ${this.saveData.level}`)
+        console.log(`  💾 Save data found: Level ${this.saveData.level}, Total collectibles: ${this.saveData.total_collectibles || 0}`)
         this.scene.registry.set('saveData', this.saveData)
+
+        // Initialize session total collectibles from save data
+        this.scene.registry.set('sessionTotalCollectibles', this.saveData.total_collectibles || 0)
+
+        // Initialize collected item types from save data
+        this.scene.registry.set('collectedItemTypes', this.saveData.collected_items || [])
       } else {
         console.log(`  ℹ️ No save data available (fresh start)`)
+        // Initialize session total collectibles to 0 for new game
+        this.scene.registry.set('sessionTotalCollectibles', 0)
+        // Initialize empty collected items array
+        this.scene.registry.set('collectedItemTypes', [])
       }
 
       this.isInitialized = true
@@ -208,6 +218,8 @@ export class AnalyticsManager {
       level: gameState.currentLevel || 1,
       seed: gameState.levelSeed,
       collectibles: gameState.collectiblesCollected || 0,
+      total_collectibles: gameState.totalCollectibles || 0,
+      collected_items: gameState.collectedItems || [],
       timestamp: Date.now()
     }
 

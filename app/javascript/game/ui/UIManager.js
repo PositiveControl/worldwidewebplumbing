@@ -10,7 +10,10 @@
  * - Show level complete screen
  * - Show game complete screen
  * - Handle UI animations and interactions
+ * - Manage collection legend UI
  */
+
+import { CollectionLegendUI } from "game/ui/CollectionLegendUI"
 
 export class UIManager {
   constructor(scene) {
@@ -19,7 +22,9 @@ export class UIManager {
     // UI element references
     this.healthText = null
     this.collectiblesText = null
+    this.sessionTotalText = null
     this.seedText = null
+    this.collectionLegend = null
     this.levelCompleteElements = []
   }
 
@@ -42,12 +47,20 @@ export class UIManager {
       color: "#FF0000"
     })
 
-    // Collectibles counter
+    // Collectibles counter (per-level)
     const total = config.totalCollectibles || 0
     this.collectiblesText = this.scene.add.text(width - 100, 50, `Items: 0/${total}`, {
       fontFamily: "Courier New, monospace",
       fontSize: "14px",
       color: "#FFFF00"
+    })
+
+    // Session total counter
+    const sessionTotal = this.scene.registry.get('sessionTotalCollectibles') || 0
+    this.sessionTotalText = this.scene.add.text(width - 100, 70, `Total: ${sessionTotal}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "12px",
+      color: "#AAAAAA"
     })
 
     // Display seed (for debugging/sharing)
@@ -58,6 +71,13 @@ export class UIManager {
         color: "#666666"
       }).setDepth(200)
     }
+
+    // Collection legend (session-wide progress)
+    this.collectionLegend = new CollectionLegendUI(this.scene)
+    this.collectionLegend.create()
+
+    // Store reference in scene for CollectibleManager to access
+    this.scene.collectionLegend = this.collectionLegend
 
     console.log("✓ UI created")
   }
@@ -84,6 +104,16 @@ export class UIManager {
     if (!this.collectiblesText) return
 
     this.collectiblesText.setText(`Items: ${collected}/${total}`)
+  }
+
+  /**
+   * Update session total collectibles counter
+   * @param {number} total - Total collectibles across all levels in session
+   */
+  updateSessionTotal(total) {
+    if (!this.sessionTotalText) return
+
+    this.sessionTotalText.setText(`Total: ${total}`)
   }
 
   /**
@@ -214,7 +244,13 @@ export class UIManager {
   destroy() {
     if (this.healthText) this.healthText.destroy()
     if (this.collectiblesText) this.collectiblesText.destroy()
+    if (this.sessionTotalText) this.sessionTotalText.destroy()
     if (this.seedText) this.seedText.destroy()
+
+    if (this.collectionLegend) {
+      this.collectionLegend.destroy()
+      this.collectionLegend = null
+    }
 
     this.levelCompleteElements.forEach(element => {
       if (element) element.destroy()

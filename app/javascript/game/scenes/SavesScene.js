@@ -113,9 +113,10 @@ export class SavesScene extends Phaser.Scene {
     // Save info text
     const levelInfo = `Level ${save.level || '?'}`
     const seedInfo = save.seed ? ` | Seed: ${save.seed}` : ''
+    const totalInfo = save.total_collectibles !== undefined ? ` | Total: ${save.total_collectibles}` : ''
     const statsInfo = save.levels_completed ? ` | Progress: ${save.levels_completed} levels` : ''
 
-    const infoText = `${dateStr} ${timeStr} | ${levelInfo}${seedInfo}${statsInfo}`
+    const infoText = `${dateStr} ${timeStr} | ${levelInfo}${seedInfo}${totalInfo}${statsInfo}`
 
     // Create clickable save item
     const saveText = this.add.text(centerX, y, infoText, {

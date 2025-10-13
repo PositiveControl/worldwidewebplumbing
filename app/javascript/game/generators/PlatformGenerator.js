@@ -36,13 +36,33 @@ export class PlatformGenerator {
 
   /**
    * Generate all platforms
+   * @param {Object} templateConfig - Optional template-based config from backend
    * @returns {Object} { platformGroup, positions }
    */
-  generate() {
-    const platformCount = this.rng.nextInt(
-      this.config.minPlatformCount,
-      this.config.maxPlatformCount
-    )
+  generate(templateConfig = null) {
+    // Use template config if provided, otherwise use random generation
+    let platformCount
+
+    if (templateConfig && templateConfig.count) {
+      platformCount = templateConfig.count
+
+      // Update config with template values if provided
+      if (templateConfig.gap_min) {
+        this.config.minHorizontalSpacing = templateConfig.gap_min
+      }
+      if (templateConfig.gap_max) {
+        // Adjust spacing based on gap_max
+        this.config.maxPlatformCount = platformCount
+        this.config.minPlatformCount = platformCount
+      }
+
+      console.log(`🎯 Using template: ${platformCount} platforms, gaps ${templateConfig.gap_min}-${templateConfig.gap_max}`)
+    } else {
+      platformCount = this.rng.nextInt(
+        this.config.minPlatformCount,
+        this.config.maxPlatformCount
+      )
+    }
 
     const spacing = (this.config.width - 200) / (platformCount + 1)
     const positions = []
@@ -52,7 +72,7 @@ export class PlatformGenerator {
     const constraints = this.#calculateConstraints()
 
     for (let i = 0; i < platformCount; i++) {
-      const platformData = this.#generatePlatform(i, spacing, positions, constraints)
+      const platformData = this.#generatePlatform(i, spacing, positions, constraints, templateConfig)
 
       if (platformData) {
         const sprite = this.#createPlatformSprite(platformData)
@@ -96,12 +116,16 @@ export class PlatformGenerator {
    * Generate a single platform with position validation
    * @private
    */
-  #generatePlatform(index, spacing, existingPositions, constraints) {
+  #generatePlatform(index, spacing, existingPositions, constraints, templateConfig = null) {
     const platformLength = this.rng.nextInt(
       this.config.minPlatformLength,
       this.config.maxPlatformLength
     )
     const platformWidth = platformLength * 10 // ~10 units per character
+
+    // Adjust spacing if template specifies gap range
+    const gapVariance = templateConfig?.gap_max ?
+      this.rng.nextFloat(0, templateConfig.gap_max - templateConfig.gap_min) : 0
 
     let x, y
     let attempts = 0
@@ -109,7 +133,7 @@ export class PlatformGenerator {
 
     // Try to find a valid position
     while (!validPosition && attempts < this.config.maxAttempts) {
-      const baseX = 100 + spacing * (index + 1)
+      const baseX = 100 + spacing * (index + 1) + (gapVariance || 0)
       x = baseX + this.rng.nextFloat(-20, 20)
       y = constraints.minPlatformY +
           this.rng.nextFloat(0, constraints.maxPlatformY - constraints.minPlatformY)

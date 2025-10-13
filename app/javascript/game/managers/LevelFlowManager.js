@@ -164,6 +164,18 @@ export class LevelFlowManager {
     const currentLevelId = this.scene.levelId
     const nextLevelId = currentLevelId + 1
 
+    // Update session total with completed level's collectibles
+    const collectedThisLevel = this.scene.collectibleManager?.collectedCount || 0
+    const currentSessionTotal = this.scene.registry.get('sessionTotalCollectibles') || 0
+    const newSessionTotal = currentSessionTotal + collectedThisLevel
+    this.scene.registry.set('sessionTotalCollectibles', newSessionTotal)
+    console.log(`📊 Level ${currentLevelId} complete! Collected: ${collectedThisLevel}, Session total: ${newSessionTotal}`)
+
+    // Update UI with new session total
+    if (this.scene.uiManager) {
+      this.scene.uiManager.updateSessionTotal(newSessionTotal)
+    }
+
     // Check if next level exists
     if (nextLevelId <= this.config.totalLevels) {
       console.log(`🔄 LevelFlowManager: Loading level ${nextLevelId}...`)
@@ -190,10 +202,15 @@ export class LevelFlowManager {
   #saveGameProgress(currentLevel, levelSeed) {
     const analyticsManager = this.scene.registry.get('analyticsManager')
     if (analyticsManager && analyticsManager.isReady()) {
+      const sessionTotal = this.scene.registry.get('sessionTotalCollectibles') || 0
+      const collectedItems = this.scene.registry.get('collectedItemTypes') || []
+
       analyticsManager.saveGame({
         currentLevel: currentLevel,
         levelSeed: levelSeed,
-        collectiblesCollected: this.scene.collectibleManager?.collectedCount || 0
+        collectiblesCollected: this.scene.collectibleManager?.collectedCount || 0,
+        totalCollectibles: sessionTotal,
+        collectedItems: collectedItems
       })
     }
   }

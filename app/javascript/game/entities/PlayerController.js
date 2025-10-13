@@ -24,7 +24,8 @@ export class PlayerController {
       speed: config.speed || 200,
       jumpPower: config.jumpPower || -400,
       invulnerabilityDuration: config.invulnerabilityDuration || 2000,
-      color: config.color || "#00FF00"
+      color: config.color || "#00FF00",
+      onDeath: config.onDeath || null // Callback for death
     }
 
     // State
@@ -213,11 +214,16 @@ export class PlayerController {
     console.log("💀 Player died!")
     this.isAlive = false
 
+    // Stop all active tweens on player sprite (e.g., damage flicker)
+    this.scene.tweens.killTweensOf(this.sprite)
+    this.sprite.setAlpha(1)
+
     // Play death sound
     this.soundManager.playDeath()
 
     // Set death animation
     this.sprite.setText(this.frames.death)
+    this.sprite.setColor("#FF0000")
 
     // Increment level death counter
     if (this.scene.levelDeaths !== undefined) {
@@ -227,13 +233,31 @@ export class PlayerController {
     // Track death analytics
     this.#trackDeath()
 
-    // Reset health and respawn (TODO: Implement game over)
+    // Trigger death callback (show continue modal)
+    if (this.config.onDeath) {
+      this.config.onDeath()
+    }
+  }
+
+  /**
+   * Respawn player at start position
+   * Called when player accepts continue
+   */
+  respawn() {
+    console.log("♻️ Player respawning...")
+
+    // Reset health and state
     this.health = this.config.maxHealth
     this.isAlive = true
+    this.isInvulnerable = false
 
-    // Respawn at start position
+    // Reset position and appearance
     this.sprite.setPosition(this.config.startX, this.config.startY)
     this.sprite.setText(this.frames.idle)
+    this.sprite.setColor(this.config.color)
+    this.sprite.body.setVelocity(0, 0)
+
+    console.log("✓ Player respawned")
   }
 
   /**

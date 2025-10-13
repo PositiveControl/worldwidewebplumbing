@@ -42,6 +42,12 @@ module Api
 
     def level
       level = Level.includes(:career_milestone).find(params[:id])
+
+      # Regenerate config from template if needed (for existing levels)
+      if level.config_data.dig("platforms").nil?
+        level.regenerate_config!
+      end
+
       render json: {
         id: level.id,
         title: level.title,
@@ -50,6 +56,7 @@ module Api
         description: level.description,
         difficulty: level.difficulty,
         config: level.config_data,
+        metadata: level.metadata,
         career_milestone: {
           id: level.career_milestone.id,
           title: level.career_milestone.title,
