@@ -143,8 +143,15 @@ export class MenuScene extends Phaser.Scene {
   }
 
   resumeGame(levelId) {
-    console.log(`🎮 Resuming game from Level ${levelId}`)
-    this.scene.start("LevelScene", { levelId: levelId })
+    const saveData = this.registry.get('saveData')
+    const seed = saveData?.seed
+
+    console.log(`🎮 Resuming game from Level ${levelId}${seed ? ` with seed ${seed}` : ''}`)
+
+    this.scene.start("LevelScene", {
+      levelId: levelId,
+      seed: seed
+    })
   }
 
   useShortcut() {

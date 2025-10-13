@@ -206,6 +206,7 @@ export class AnalyticsManager {
 
     const saveData = {
       level: gameState.currentLevel || 1,
+      seed: gameState.levelSeed,
       collectibles: gameState.collectiblesCollected || 0,
       timestamp: Date.now()
     }
