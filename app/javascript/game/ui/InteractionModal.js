@@ -1,0 +1,188 @@
+/**
+ * InteractionModal
+ *
+ * Modal dialog for object interactions with accept/decline options.
+ *
+ * Features:
+ * - Display item name, description, and colored icon
+ * - Accept/Decline buttons
+ * - Callback support for user choice
+ *
+ * TODO: Future enhancements
+ * - Forced bug acceptance (no decline option)
+ * - Portal interactions (teleport to new areas)
+ * - Multi-choice interactions (more than 2 options)
+ * - Item requirements/prerequisites
+ * - State-based interactions (changes based on game progress)
+ */
+
+export class InteractionModal {
+  constructor(scene) {
+    this.scene = scene
+    this.elements = []
+    this.isActive = false
+  }
+
+  /**
+   * Show interaction modal
+   * @param {Object} config - { name, art, color, description, onAccept, onDecline }
+   */
+  show(config = {}) {
+    if (this.isActive) {
+      console.warn("Modal already active")
+      return
+    }
+
+    this.isActive = true
+    console.log(`💬 InteractionModal: Showing for ${config.name}`)
+
+    const width = this.scene.cameras.main.width
+    const height = this.scene.cameras.main.height
+    const centerX = width / 2
+    const centerY = height / 2
+
+    // Dim background
+    const overlay = this.scene.add.rectangle(0, 0, width, height, 0x000000, 0.85)
+      .setOrigin(0)
+      .setDepth(200)
+      .setInteractive()
+
+    // Modal background
+    const modalWidth = Math.min(400, width - 40)
+    const modalHeight = 250
+    const modalBg = this.scene.add.rectangle(
+      centerX, centerY,
+      modalWidth, modalHeight,
+      0x222222
+    ).setDepth(201)
+
+    // Modal border
+    const modalBorder = this.scene.add.rectangle(
+      centerX, centerY,
+      modalWidth + 4, modalHeight + 4,
+      0x00FFFF
+    ).setDepth(200).setFillStyle()
+    modalBorder.setStrokeStyle(2, 0x00FFFF)
+
+    // Item name (title)
+    const titleText = this.scene.add.text(
+      centerX, centerY - 90,
+      config.name || "Unknown Item",
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "20px",
+        color: config.color || "#FFFFFF",
+        fontStyle: "bold"
+      }
+    ).setOrigin(0.5).setDepth(202)
+
+    // Item art/icon
+    const artText = this.scene.add.text(
+      centerX, centerY - 40,
+      config.art || "?",
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: config.color || "#FFFFFF",
+        align: "center"
+      }
+    ).setOrigin(0.5).setDepth(202)
+
+    // Description
+    const description = config.description || "Collect this item?"
+    const descText = this.scene.add.text(
+      centerX, centerY + 20,
+      description,
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "14px",
+        color: "#CCCCCC",
+        align: "center",
+        wordWrap: { width: modalWidth - 40 }
+      }
+    ).setOrigin(0.5).setDepth(202)
+
+    // Accept button
+    const acceptBtn = this.scene.add.text(
+      centerX - 60, centerY + 80,
+      "[ ACCEPT ]",
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: "#00FF00",
+        backgroundColor: "#003300",
+        padding: { x: 15, y: 8 }
+      }
+    ).setOrigin(0.5).setDepth(202)
+    .setInteractive({ useHandCursor: true })
+    .on("pointerover", () => acceptBtn.setColor("#FFFF00"))
+    .on("pointerout", () => acceptBtn.setColor("#00FF00"))
+    .on("pointerdown", () => {
+      this.hide()
+      if (config.onAccept) config.onAccept()
+    })
+
+    // Decline button
+    const declineBtn = this.scene.add.text(
+      centerX + 60, centerY + 80,
+      "[ DECLINE ]",
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: "#FF0000",
+        backgroundColor: "#330000",
+        padding: { x: 15, y: 8 }
+      }
+    ).setOrigin(0.5).setDepth(202)
+    .setInteractive({ useHandCursor: true })
+    .on("pointerover", () => declineBtn.setColor("#FF8888"))
+    .on("pointerout", () => declineBtn.setColor("#FF0000"))
+    .on("pointerdown", () => {
+      this.hide()
+      if (config.onDecline) config.onDecline()
+    })
+
+    // Store elements for cleanup
+    this.elements = [
+      overlay,
+      modalBorder,
+      modalBg,
+      titleText,
+      artText,
+      descText,
+      acceptBtn,
+      declineBtn
+    ]
+
+    console.log("✓ Interaction modal shown")
+  }
+
+  /**
+   * Hide and destroy modal
+   */
+  hide() {
+    if (!this.isActive) return
+
+    console.log("💬 InteractionModal: Hiding")
+
+    this.elements.forEach(element => {
+      if (element) element.destroy()
+    })
+    this.elements = []
+    this.isActive = false
+  }
+
+  /**
+   * Check if modal is currently active
+   */
+  getIsActive() {
+    return this.isActive
+  }
+
+  /**
+   * Cleanup
+   */
+  destroy() {
+    this.hide()
+  }
+}
