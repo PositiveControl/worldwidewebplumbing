@@ -1,6 +1,7 @@
 import * as Phaser from "phaser"
 import { SoundManager } from "game/utils/SoundManager"
 import { SeededRandom } from "game/utils/SeededRandom"
+import { CombatEntityHelper } from "game/utils/CombatEntityHelper"
 import { PlatformGenerator } from "game/generators/PlatformGenerator"
 import { CollectibleManager } from "game/managers/CollectibleManager"
 import { EnemyManager } from "game/managers/EnemyManager"
@@ -337,19 +338,26 @@ export class LevelScene extends Phaser.Scene {
     // Spawn the boss
     this.bossManager.spawnBoss(bossConfig)
 
-    // Setup projectile collision with boss
-    if (this.combatManager && this.bossManager.getBossSprite()) {
-      this.physics.add.overlap(
+    // Setup boss-player collision (same pattern as enemies)
+    this.bossManager.setupPlayerCollision(() => {
+      this.playerController.takeDamage()
+      this.updateHealthUI()
+    })
+
+    // Setup projectile collision with boss using shared helper
+    const bossSprite = this.bossManager.getBossSprite()
+    if (this.combatManager && bossSprite) {
+      CombatEntityHelper.setupProjectileCollision(
+        this,
         this.combatManager.projectilesGroup,
-        this.bossManager.getBossSprite(),
-        (projectile, boss) => {
-          const skillName = projectile.getData('skillName')
-          if (skillName) {
-            this.bossManager.takeDamage(skillName)
+        bossSprite,
+        (skillName, projectile) => {
+          this.bossManager.takeDamage(skillName)
+          // Destroy projectile on hit
+          if (projectile) {
+            projectile.destroy()
           }
-        },
-        null,
-        this
+        }
       )
     }
 

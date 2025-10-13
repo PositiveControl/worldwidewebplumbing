@@ -17,6 +17,7 @@ pin "game/scenes/SavesScene", to: "game/scenes/SavesScene.js"
 pin "game/scenes/LevelScene", to: "game/scenes/LevelScene.js"
 pin "game/utils/SoundManager", to: "game/utils/SoundManager.js"
 pin "game/utils/SeededRandom", to: "game/utils/SeededRandom.js"
+pin "game/utils/CombatEntityHelper", to: "game/utils/CombatEntityHelper.js"
 
 # Generators
 pin "game/generators/PlatformGenerator", to: "game/generators/PlatformGenerator.js"

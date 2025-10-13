@@ -42,6 +42,10 @@ export class CombatManager {
     this.projectilesGroup = null
     this.activeProjectiles = []
 
+    // Debug mode
+    this.debugMode = false // Set to true to enable debug visuals and logging
+    this.debugGraphics = null
+
     // Input keys (0-9 keyboard and numpad)
     this.numberKeys = {}
     this.numpadKeys = {}
@@ -73,6 +77,12 @@ export class CombatManager {
     })
 
     console.log("✓ Projectiles physics group created")
+
+    // Create debug graphics for visualizing projectile bodies (only if debugMode is enabled)
+    if (this.debugMode) {
+      this.debugGraphics = this.scene.add.graphics()
+      this.debugGraphics.setDepth(101)
+    }
 
     // Setup number keys for quick-cast (0-9)
     this.setupQuickCastKeys()
@@ -116,6 +126,23 @@ export class CombatManager {
     // Update all active projectiles
     if (this.activeProjectiles.length > 0) {
       this.updateProjectiles(delta)
+    }
+
+    // Draw debug visuals for all projectile bodies (only if debugMode is enabled)
+    if (this.debugMode && this.debugGraphics) {
+      this.debugGraphics.clear()
+      this.debugGraphics.lineStyle(2, 0x00FF00, 1)
+
+      this.activeProjectiles.forEach(projectile => {
+        if (projectile && projectile.body) {
+          this.debugGraphics.strokeRect(
+            projectile.body.x,
+            projectile.body.y,
+            projectile.body.width,
+            projectile.body.height
+          )
+        }
+      })
     }
   }
 
@@ -254,6 +281,10 @@ export class CombatManager {
    * @private
    */
   spawnProjectile(x, y, direction, skillConfig, skillName) {
+    if (this.debugMode) {
+      console.log(`🎯 spawnProjectile called with skillName: "${skillName}"`)
+    }
+
     // Create projectile sprite (text-based)
     const projectile = this.scene.add.text(x, y, skillConfig.icon, {
       fontFamily: "Courier New, monospace",
@@ -269,15 +300,26 @@ export class CombatManager {
     projectile.body.setImmovable(false)
     projectile.body.setSize(this.config.projectileSize, this.config.projectileSize)
 
-    console.log(`🔧 Projectile physics body created:`, projectile.body)
-    console.log(`🔧 Body enabled: ${projectile.body.enable}`)
-    console.log(`🔧 Allow gravity: ${projectile.body.allowGravity}`)
+    if (this.debugMode) {
+      console.log(`🔧 Projectile physics body created:`, projectile.body)
+      console.log(`🔧 Body enabled: ${projectile.body.enable}`)
+      console.log(`🔧 Allow gravity: ${projectile.body.allowGravity}`)
+    }
 
     // Store projectile data
     projectile.setData('skill', skillConfig)
     projectile.setData('skillName', skillName) // Store actual skill name for damage calculation
     projectile.setData('direction', direction)
     projectile.setData('state', 'outward')
+
+    if (this.debugMode) {
+      console.log(`✓ Projectile data set - skillName: "${projectile.getData('skillName')}"`)
+      console.log(`✓ Projectile data verification:`, {
+        skill: projectile.getData('skill'),
+        skillName: projectile.getData('skillName'),
+        direction: projectile.getData('direction')
+      })
+    }
     projectile.setData('spawnX', x)
     projectile.setData('spawnY', y)
     projectile.setData('distanceTraveled', 0)
@@ -440,6 +482,45 @@ export class CombatManager {
   }
 
   /**
+   * Setup collision detection with boss
+   * @param {Object} bossSprite - Boss sprite
+   * @param {Function} onHitCallback - Callback when projectile hits boss (skillName)
+   */
+  setupBossCollision(bossSprite, onHitCallback) {
+    if (!bossSprite || !this.projectilesGroup) {
+      console.warn("⚠️ Cannot setup boss collision - missing boss or projectiles")
+      console.warn(`  bossSprite: ${!!bossSprite}, projectilesGroup: ${!!this.projectilesGroup}`)
+      return
+    }
+
+    console.log("🎯 Setting up boss collision detection...")
+    console.log(`  Boss sprite:`, bossSprite)
+    console.log(`  Boss body:`, bossSprite.body)
+    console.log(`  Boss body enabled: ${bossSprite.body?.enable}`)
+    console.log(`  Boss body size: ${bossSprite.body?.width}x${bossSprite.body?.height}`)
+    console.log(`  Boss position: (${bossSprite.x}, ${bossSprite.y})`)
+    console.log(`  Projectiles group size: ${this.projectilesGroup.getLength()}`)
+
+    this.scene.physics.add.overlap(
+      this.projectilesGroup,
+      bossSprite,
+      (projectile, boss) => {
+        console.log(`💥 COLLISION DETECTED! Projectile hit boss!`)
+        const skillName = projectile.getData('skillName')
+        console.log(`  Skill: ${skillName}`)
+        if (skillName && onHitCallback) {
+          console.log(`  Calling damage callback...`)
+          onHitCallback(skillName)
+        }
+      },
+      null,
+      this
+    )
+
+    console.log("✓ Projectile-boss collision enabled")
+  }
+
+  /**
    * Handle projectile hitting enemy
    * @param {Object} projectile - Projectile sprite
    * @param {Object} enemy - Enemy sprite
@@ -512,6 +593,11 @@ export class CombatManager {
     if (this.projectilesGroup) {
       this.projectilesGroup.clear(true, true)
       this.projectilesGroup = null
+    }
+
+    if (this.debugGraphics) {
+      this.debugGraphics.destroy()
+      this.debugGraphics = null
     }
 
     console.log("🧹 CombatManager: Cleaned up")

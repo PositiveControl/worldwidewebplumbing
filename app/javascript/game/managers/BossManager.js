@@ -1,3 +1,5 @@
+import { CombatEntityHelper } from "game/utils/CombatEntityHelper"
+
 /**
  * BossManager
  *
@@ -27,7 +29,12 @@ export class BossManager {
     // Health bar UI
     this.healthBarBg = null
     this.healthBarFg = null
+    this.healthBarBorder = null
     this.bossNameText = null
+
+    // Debug mode
+    this.debugMode = false // Set to true to enable debug visuals and logging
+    this.debugGraphics = null
 
     // Callbacks
     this.onBossDefeatedCallback = null
@@ -64,9 +71,31 @@ export class BossManager {
 
     // Enable physics
     this.scene.physics.add.existing(this.bossSprite)
+    this.bossSprite.body.setAllowGravity(true)
     this.bossSprite.body.setCollideWorldBounds(true)
-    this.bossSprite.body.setSize(100, 60)
-    this.bossSprite.body.setOffset(-25, -10)
+
+    // Set depth for rendering
+    this.bossSprite.setDepth(10)
+
+    // Debug logging and visuals (only if debugMode is enabled)
+    if (this.debugMode) {
+      console.log(`📏 Boss text dimensions: width=${this.bossSprite.width}, height=${this.bossSprite.height}`)
+      console.log(`📏 Boss position: x=${this.bossSprite.x}, y=${this.bossSprite.y}`)
+      console.log(`📏 Boss body: x=${this.bossSprite.body.x}, y=${this.bossSprite.body.y}`)
+      console.log(`📏 Boss body size: ${this.bossSprite.body.width}x${this.bossSprite.body.height}`)
+      console.log(`📏 Boss body enabled: ${this.bossSprite.body.enable}`)
+
+      // Add debug graphics to visualize physics body
+      this.debugGraphics = this.scene.add.graphics()
+      this.debugGraphics.lineStyle(2, 0xFF0000, 1)
+      this.debugGraphics.strokeRect(
+        this.bossSprite.body.x,
+        this.bossSprite.body.y,
+        this.bossSprite.body.width,
+        this.bossSprite.body.height
+      )
+      this.debugGraphics.setDepth(100)
+    }
 
     // Store boss data
     this.bossSprite.setData('type', bossConfig.type)
@@ -92,8 +121,8 @@ export class BossManager {
     // Create boss health bar
     this.#createBossHealthBar()
 
-    // Setup collision with player
-    this.setupPlayerCollision()
+    // Note: Player collision setup moved to LevelScene for consistency with enemies
+    // (setupPlayerCollision will be called from LevelScene with proper callback)
 
     this.isActive = true
     this.currentPhase = 0
@@ -113,10 +142,10 @@ export class BossManager {
     const barWidth = 400
     const barHeight = 20
     const x = (width - barWidth) / 2
-    const y = 30
+    const y = 80  // Moved down from 30 to 80
 
     // Boss name
-    this.bossNameText = this.scene.add.text(width / 2, 10, this.bossConfig.name, {
+    this.bossNameText = this.scene.add.text(width / 2, 60, this.bossConfig.name, {  // Moved down from 10 to 60
       fontFamily: "Courier New, monospace",
       fontSize: "14px",
       color: "#FF0000",
@@ -134,7 +163,7 @@ export class BossManager {
       .setDepth(96)
 
     // Health bar border
-    this.scene.add.rectangle(x, y, barWidth, barHeight)
+    this.healthBarBorder = this.scene.add.rectangle(x, y, barWidth, barHeight)
       .setOrigin(0)
       .setStrokeStyle(2, 0xFF0000)
       .setDepth(97)
@@ -196,25 +225,28 @@ export class BossManager {
 
   /**
    * Setup collision with player
+   * @param {Function} onDamageCallback - Callback when boss damages player
    */
-  setupPlayerCollision() {
+  setupPlayerCollision(onDamageCallback) {
     if (!this.bossSprite || !this.playerController) return
 
     const player = this.playerController.getSprite()
     if (!player) return
 
-    this.scene.physics.add.overlap(
+    CombatEntityHelper.setupPlayerCollision(
+      this.scene,
       this.bossSprite,
       player,
       () => {
-        if (!this.playerController.getIsInvulnerable()) {
-          this.playerController.takeDamage()
+        // Only damage player if boss is still active (not dead)
+        if (this.isActive && !this.playerController.getIsInvulnerable() && onDamageCallback) {
           console.log(`💢 Boss hit player!`)
+          onDamageCallback()
         }
-      },
-      null,
-      this
+      }
     )
+
+    console.log("✓ Boss-player collision enabled")
   }
 
   /**
@@ -228,92 +260,31 @@ export class BossManager {
     const health = this.bossSprite.getData('health')
     if (health <= 0) return 0
 
-    // Calculate damage based on weaknesses
-    const damage = this.#calculateDamage(skillName)
+    // Calculate damage using shared helper
+    const damageResult = CombatEntityHelper.calculateDamage(skillName, this.bossSprite)
 
-    console.log(`💥 Boss hit with ${skillName}: ${damage} damage`)
+    console.log(`💥 Boss hit with ${skillName}: ${damageResult.damage} damage (critical: ${damageResult.isCritical}, immune: ${damageResult.isImmune})`)
 
-    // Apply damage
-    const newHealth = Math.max(0, health - damage)
-    this.bossSprite.setData('health', newHealth)
+    // Apply damage using shared helper
+    const { newHealth, wasDeath } = CombatEntityHelper.applyDamage(this.bossSprite, damageResult)
 
     // Update health bar
     this.#updateBossHealthBar()
 
-    // Show damage number
-    this.#showDamageNumber(damage)
+    // Show damage number using shared helper
+    CombatEntityHelper.showDamageNumber(this.scene, this.bossSprite, damageResult)
 
     // Check for phase transition
     this.#checkPhaseTransition()
 
     // Check for death
-    if (newHealth <= 0) {
+    if (wasDeath) {
       this.#handleBossDeath()
     }
 
-    return damage
+    return damageResult.damage
   }
 
-  /**
-   * Calculate damage based on weaknesses
-   * @param {string} skillName - Skill used
-   * @returns {number} - Damage amount
-   * @private
-   */
-  #calculateDamage(skillName) {
-    const baseDamage = 1
-    const weakness = this.bossSprite.getData('weakness') || []
-
-    if (weakness.includes(skillName)) {
-      console.log(`🎯 Weakness! ${skillName} is super effective!`)
-      return baseDamage * 2
-    }
-
-    // Bosses are immune to non-weakness skills
-    console.log(`🛡️ Immune! ${skillName} has no effect on boss`)
-    return 0
-  }
-
-  /**
-   * Show damage number above boss
-   * @param {number} damage - Damage amount
-   * @private
-   */
-  #showDamageNumber(damage) {
-    let color, text
-
-    if (damage === 0) {
-      color = "#999999"
-      text = "Unaffected"
-    } else if (damage >= 2) {
-      color = "#FFFF00"
-      text = `-${damage}!`
-    } else {
-      color = "#FFFFFF"
-      text = `-${damage}`
-    }
-
-    const damageText = this.scene.add.text(
-      this.bossSprite.x,
-      this.bossSprite.y - 60,
-      text,
-      {
-        fontFamily: "Courier New, monospace",
-        fontSize: "20px",
-        color: color,
-        fontStyle: "bold"
-      }
-    ).setOrigin(0.5).setDepth(100)
-
-    this.scene.tweens.add({
-      targets: damageText,
-      y: damageText.y - 50,
-      alpha: 0,
-      duration: 1000,
-      ease: 'Power2',
-      onComplete: () => damageText.destroy()
-    })
-  }
 
   /**
    * Check if boss should transition to next phase
@@ -402,18 +373,37 @@ export class BossManager {
       }
     })
 
-    // Fade out health bar
-    this.scene.tweens.add({
-      targets: [this.healthBarBg, this.healthBarFg, this.bossNameText],
-      alpha: 0,
-      duration: 1000,
-      ease: 'Power2',
-      onComplete: () => {
-        if (this.healthBarBg) this.healthBarBg.destroy()
-        if (this.healthBarFg) this.healthBarFg.destroy()
-        if (this.bossNameText) this.bossNameText.destroy()
-      }
-    })
+    // Fade out and destroy health bar
+    const healthBarElements = [this.healthBarBg, this.healthBarFg, this.healthBarBorder, this.bossNameText].filter(el => el)
+
+    if (healthBarElements.length > 0) {
+      this.scene.tweens.add({
+        targets: healthBarElements,
+        alpha: 0,
+        duration: 1000,
+        ease: 'Power2',
+        onComplete: () => {
+          // Destroy health bar elements
+          if (this.healthBarBg) {
+            this.healthBarBg.destroy()
+            this.healthBarBg = null
+          }
+          if (this.healthBarFg) {
+            this.healthBarFg.destroy()
+            this.healthBarFg = null
+          }
+          if (this.healthBarBorder) {
+            this.healthBarBorder.destroy()
+            this.healthBarBorder = null
+          }
+          if (this.bossNameText) {
+            this.bossNameText.destroy()
+            this.bossNameText = null
+          }
+          console.log("✓ Boss health bar destroyed")
+        }
+      })
+    }
 
     // Trigger callback
     if (this.onBossDefeatedCallback) {
@@ -446,6 +436,18 @@ export class BossManager {
       } else {
         this.bossSprite.body.setVelocityX(0)
       }
+    }
+
+    // Update debug graphics to follow boss body (only if debugMode is enabled)
+    if (this.debugMode && this.debugGraphics && this.bossSprite.body) {
+      this.debugGraphics.clear()
+      this.debugGraphics.lineStyle(2, 0xFF0000, 1)
+      this.debugGraphics.strokeRect(
+        this.bossSprite.body.x,
+        this.bossSprite.body.y,
+        this.bossSprite.body.width,
+        this.bossSprite.body.height
+      )
     }
 
     // Animate boss
@@ -506,9 +508,16 @@ export class BossManager {
     if (this.bossSprite) this.bossSprite.destroy()
     if (this.healthBarBg) this.healthBarBg.destroy()
     if (this.healthBarFg) this.healthBarFg.destroy()
+    if (this.healthBarBorder) this.healthBarBorder.destroy()
     if (this.bossNameText) this.bossNameText.destroy()
+    if (this.debugGraphics) this.debugGraphics.destroy()
 
     this.bossSprite = null
+    this.healthBarBg = null
+    this.healthBarFg = null
+    this.healthBarBorder = null
+    this.bossNameText = null
+    this.debugGraphics = null
     this.isActive = false
 
     console.log("🧹 BossManager: Cleaned up")
