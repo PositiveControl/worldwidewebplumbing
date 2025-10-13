@@ -219,6 +219,14 @@ export class PlayerController {
     // Set death animation
     this.sprite.setText(this.frames.death)
 
+    // Increment level death counter
+    if (this.scene.levelDeaths !== undefined) {
+      this.scene.levelDeaths++
+    }
+
+    // Track death analytics
+    this.#trackDeath()
+
     // Reset health and respawn (TODO: Implement game over)
     this.health = this.config.maxHealth
     this.isAlive = true
@@ -270,5 +278,25 @@ export class PlayerController {
    */
   getIsAlive() {
     return this.isAlive
+  }
+
+  // ============================================================================
+  // PRIVATE METHODS
+  // ============================================================================
+
+  /**
+   * Track player death in analytics
+   * @private
+   */
+  #trackDeath() {
+    const analyticsManager = this.scene.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      analyticsManager.trackEvent('player_death', this.scene.levelId, {
+        health: this.health,
+        position_x: Math.floor(this.sprite.x),
+        position_y: Math.floor(this.sprite.y),
+        deaths_this_level: this.scene.levelDeaths || 1
+      })
+    }
   }
 }

@@ -24,6 +24,7 @@ pin "game/generators/PlatformGenerator", to: "game/generators/PlatformGenerator.
 pin "game/entities/PlayerController", to: "game/entities/PlayerController.js"
 
 # Managers
+pin "game/managers/AnalyticsManager", to: "game/managers/AnalyticsManager.js"
 pin "game/managers/CollectibleManager", to: "game/managers/CollectibleManager.js"
 pin "game/managers/EnemyManager", to: "game/managers/EnemyManager.js"
 pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"

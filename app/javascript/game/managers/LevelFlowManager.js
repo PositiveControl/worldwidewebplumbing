@@ -113,8 +113,36 @@ export class LevelFlowManager {
     // Disable player controls
     player.body.setVelocity(0, 0)
 
+    // Track level completion analytics
+    this.#trackLevelComplete(collectedCount, totalCount)
+
     // Show level complete screen
     this.showLevelComplete(collectedCount, totalCount)
+  }
+
+  /**
+   * Track level completion in analytics
+   * @private
+   */
+  #trackLevelComplete(collectedCount, totalCount) {
+    const analyticsManager = this.scene.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      const levelTime = (Date.now() - this.scene.levelStartTime) / 1000
+
+      analyticsManager.trackEvent('level_completed', this.scene.levelId, {
+        time_seconds: Math.floor(levelTime),
+        collectibles_found: collectedCount,
+        total_collectibles: totalCount,
+        deaths: this.scene.levelDeaths || 0
+      })
+
+      // Update session stats
+      analyticsManager.updateSession({
+        levels_completed: this.scene.levelId,
+        collectibles_found: collectedCount,
+        deaths: this.scene.levelDeaths || 0
+      })
+    }
   }
 
   /**
@@ -152,7 +180,30 @@ export class LevelFlowManager {
    * Show game complete screen
    */
   showGameComplete() {
+    // Track game completion analytics
+    this.#trackGameComplete()
+
     this.uiManager.showGameComplete()
+  }
+
+  /**
+   * Track game completion in analytics
+   * @private
+   */
+  #trackGameComplete() {
+    const analyticsManager = this.scene.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      const gameStartTime = this.scene.registry.get('gameStartTime')
+      const totalTime = gameStartTime ? (Date.now() - gameStartTime) / 1000 : 0
+
+      analyticsManager.trackEvent('game_completed', null, {
+        final_level: this.scene.levelId,
+        total_time_seconds: Math.floor(totalTime)
+      })
+
+      // End session as completed
+      analyticsManager.endSession(true)
+    }
   }
 
   /**

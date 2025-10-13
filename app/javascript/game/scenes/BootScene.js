@@ -1,4 +1,5 @@
 import * as Phaser from "phaser"
+import { AnalyticsManager } from "game/managers/AnalyticsManager"
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -10,14 +11,37 @@ export class BootScene extends Phaser.Scene {
     // No assets to load yet, but preload must exist
   }
 
-  create() {
+  async create() {
     console.log("✓ BootScene: Assets loaded")
 
     // Show loading text while fetching config
     this.createLoadingText()
 
+    // Initialize analytics session
+    await this.initializeAnalytics()
+
     // Load game configuration from API
     this.loadGameConfig()
+  }
+
+  async initializeAnalytics() {
+    try {
+      this.analyticsManager = new AnalyticsManager(this)
+      await this.analyticsManager.initialize()
+
+      // Store game start time for total duration tracking
+      this.registry.set('gameStartTime', Date.now())
+
+      // Track game started event
+      if (this.analyticsManager.isReady()) {
+        this.analyticsManager.trackEvent('game_started', null, {
+          timestamp: Date.now()
+        })
+      }
+    } catch (error) {
+      console.error('Analytics initialization failed:', error)
+      // Continue without analytics - don't break the game
+    }
   }
 
   async loadGameConfig() {

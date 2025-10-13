@@ -31,6 +31,8 @@ export class LevelScene extends Phaser.Scene {
     this.levelId = data.levelId || 1
     this.levelSeed = data.seed || Math.floor(Math.random() * 1000000)
     this.rng = new SeededRandom(this.levelSeed)
+    this.levelStartTime = Date.now()
+    this.levelDeaths = 0
     console.log(`🎲 Level ${this.levelId} seed: ${this.levelSeed}`)
   }
 
@@ -46,6 +48,7 @@ export class LevelScene extends Phaser.Scene {
     this.initializeManagers()
     this.createCollectibles()
     this.createEnemies()
+    this.trackLevelStart()
   }
 
   // ============================================================================
@@ -119,6 +122,19 @@ export class LevelScene extends Phaser.Scene {
     } catch (error) {
       console.error("Failed to load level:", error)
       this.levelData = { title: "Error", description: "Failed to load level" }
+    }
+  }
+
+  /**
+   * Track level start analytics event
+   */
+  trackLevelStart() {
+    const analyticsManager = this.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      analyticsManager.trackEvent('level_started', this.levelId, {
+        seed: this.levelSeed,
+        timestamp: this.levelStartTime
+      })
     }
   }
 

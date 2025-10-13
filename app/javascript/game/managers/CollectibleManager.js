@@ -217,8 +217,26 @@ export class CollectibleManager {
     // Update count
     this._collectedCount++
 
+    // Track analytics
+    this.#trackCollection(name)
+
     // Notify callbacks
     this.#notifyCallbacks(name)
+  }
+
+  /**
+   * Track collectible collection in analytics
+   * @private
+   */
+  #trackCollection(collectibleName) {
+    const analyticsManager = this.scene.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      analyticsManager.trackEvent('collectible_found', this.scene.levelId, {
+        collectible_name: collectibleName,
+        collected_count: this._collectedCount,
+        total_count: this._totalCount
+      })
+    }
   }
 
   /**
