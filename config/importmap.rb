@@ -30,6 +30,7 @@ pin "game/managers/CollectibleManager", to: "game/managers/CollectibleManager.js
 pin "game/managers/EnemyManager", to: "game/managers/EnemyManager.js"
 pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"
 pin "game/managers/SkillInventoryManager", to: "game/managers/SkillInventoryManager.js"
+pin "game/managers/CombatManager", to: "game/managers/CombatManager.js"
 
 # UI
 pin "game/ui/UIManager", to: "game/ui/UIManager.js"

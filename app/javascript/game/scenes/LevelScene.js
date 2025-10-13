@@ -13,6 +13,7 @@ import { InteractionModal } from "game/ui/InteractionModal"
 import { ContinueModal } from "game/ui/ContinueModal"
 import { LevelTransitionManager } from "game/ui/LevelTransitionManager"
 import { SkillInventoryManager } from "game/managers/SkillInventoryManager"
+import { CombatManager } from "game/managers/CombatManager"
 
 /**
  * LevelScene - Main game level orchestrator
@@ -116,6 +117,15 @@ export class LevelScene extends Phaser.Scene {
 
     // Skill Inventory (Combat System)
     this.skillInventoryManager = new SkillInventoryManager()
+
+    // Combat Manager (Projectiles & Damage)
+    this.combatManager = new CombatManager(
+      this,
+      this.player,
+      this.skillInventoryManager,
+      this.soundManager
+    )
+    this.combatManager.setup()
 
     // Input
     this.inputController = new InputController(this)
@@ -283,6 +293,11 @@ export class LevelScene extends Phaser.Scene {
         })
       }
     })
+
+    // Setup projectile collision with enemies (combat system)
+    if (this.combatManager) {
+      this.combatManager.setupEnemyCollision(this.enemyManager.enemiesGroup)
+    }
   }
 
   // ============================================================================
@@ -413,6 +428,11 @@ export class LevelScene extends Phaser.Scene {
     if (this.enemyManager) {
       this.enemyManager.update(delta)
     }
+
+    // Update combat system (projectiles, boomerang behavior)
+    if (this.combatManager) {
+      this.combatManager.update(delta)
+    }
   }
 
   /**
@@ -446,6 +466,12 @@ export class LevelScene extends Phaser.Scene {
     if (this.transitionManager) {
       this.transitionManager.destroy()
       this.transitionManager = null
+    }
+
+    // Destroy combat manager
+    if (this.combatManager) {
+      this.combatManager.destroy()
+      this.combatManager = null
     }
 
     // Clear references
