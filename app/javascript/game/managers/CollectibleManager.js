@@ -165,42 +165,50 @@ export class CollectibleManager {
     let x, y
     const placementType = this.rng.next()
 
-    if (placementType < 0.3 || this.platformPositions.length === 0) {
-      // 30% chance: Ground placement
+    if (placementType < 0.4 || this.platformPositions.length === 0) {
+      // 40% chance: Ground placement
       x = 100 + this.rng.nextFloat(0, width - 200)
-      y = groundY - 60 - this.rng.nextFloat(0, 40)
+      y = groundY - 60 - this.rng.nextFloat(0, 30)
       console.log(`💎 Placed on GROUND at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
 
-    } else if (placementType < 0.7) {
-      // 40% chance: Platform-relative placement
+    } else if (placementType < 0.9) {
+      // 50% chance: Above platform (reachable)
       const platform = this.rng.choice(this.platformPositions)
-      const aboveOrBelow = this.rng.nextBoolean() ? -1 : 1
-      const verticalOffset = 40 + this.rng.nextFloat(0, 40)
-      const horizontalOffset = this.rng.nextFloat(-50, 50)
+      // Only place ABOVE platforms (negative offset = up)
+      const verticalOffset = 40 + this.rng.nextFloat(0, 30) // 40-70 pixels above
+      const horizontalOffset = this.rng.nextFloat(-30, 30) // Closer to platform center
 
       x = platform.x + horizontalOffset
-      y = platform.y + (aboveOrBelow * verticalOffset)
-      console.log(`💎 Placed ${aboveOrBelow > 0 ? 'BELOW' : 'ABOVE'} platform at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
+      y = platform.y - verticalOffset // Always above (negative = up)
+      console.log(`💎 Placed ABOVE platform at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
 
     } else {
-      // 30% chance: Between platforms
+      // 10% chance: Between adjacent platforms (safer)
       if (this.platformPositions.length >= 2) {
-        const idx1 = this.rng.nextInt(0, this.platformPositions.length)
-        let idx2 = this.rng.nextInt(0, this.platformPositions.length)
-        while (idx2 === idx1 && this.platformPositions.length > 1) {
-          idx2 = this.rng.nextInt(0, this.platformPositions.length)
+        // Find two adjacent platforms for more reliable placement
+        const sortedPlatforms = [...this.platformPositions].sort((a, b) => a.x - b.x)
+        const idx1 = this.rng.nextInt(0, sortedPlatforms.length - 1)
+        const platform1 = sortedPlatforms[idx1]
+        const platform2 = sortedPlatforms[idx1 + 1]
+
+        // Only place between if platforms are reasonably close (< 300px apart)
+        const distance = Math.abs(platform2.x - platform1.x)
+        if (distance < 300) {
+          x = (platform1.x + platform2.x) / 2 + this.rng.nextFloat(-20, 20)
+          const avgY = (platform1.y + platform2.y) / 2
+          y = avgY - this.rng.nextFloat(20, 60) // Above the midpoint
+          console.log(`💎 Placed BETWEEN adjacent platforms at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
+        } else {
+          // Fallback to above a random platform if too far apart
+          const platform = this.rng.choice(this.platformPositions)
+          x = platform.x + this.rng.nextFloat(-30, 30)
+          y = platform.y - (40 + this.rng.nextFloat(0, 30))
+          console.log(`💎 Placed ABOVE platform (fallback) at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
         }
-
-        const platform1 = this.platformPositions[idx1]
-        const platform2 = this.platformPositions[idx2]
-
-        x = (platform1.x + platform2.x) / 2 + this.rng.nextFloat(-25, 25)
-        y = (platform1.y + platform2.y) / 2 + this.rng.nextFloat(-30, 30)
-        console.log(`💎 Placed BETWEEN platforms at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
       } else {
         // Fallback to ground
         x = 100 + this.rng.nextFloat(0, width - 200)
-        y = groundY - 60 - this.rng.nextFloat(0, 40)
+        y = groundY - 60 - this.rng.nextFloat(0, 30)
         console.log(`💎 Placed on GROUND (fallback) at x=${x.toFixed(2)}, y=${y.toFixed(2)}`)
       }
     }
