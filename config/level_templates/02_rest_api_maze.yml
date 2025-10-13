@@ -98,6 +98,31 @@ spawn_point:
   x: 100
   y: 300
 
+boss:
+  enabled: true
+  type: "api_gateway"
+  name: "The API Gateway"
+  description: "A monstrous gateway defending its endpoints with strict authentication"
+  art:
+    frames:
+      - " ╔═════════╗\n ║ GATEWAY ║\n ║ 🚪🔒🚪 ║\n ╚═════════╝"
+      - " ╔═════════╗\n ║~GATEWAY~║\n ║ 🚪🔓🚪 ║\n ╚═════════╝"
+    color: "#FF6600"
+    animation_speed: 700
+  stats:
+    health: 12
+    damage: 2
+    speed: 35
+  combat:
+    weakness: ["POST /login", "GET /users", "Status 429"]  # Need API knowledge to defeat!
+  spawn:
+    x: 650
+    y: 200
+  phases:
+    - health_threshold: 50  # At 50% health
+      message: "Rate limiting activated!"
+      speed_multiplier: 1.4
+
 special_mechanics:
   - type: "rate_limit"
     description: "Moving too fast triggers rate limiting"

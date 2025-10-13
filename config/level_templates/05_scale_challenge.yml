@@ -1,0 +1,195 @@
+# Level 5: The Scale Challenge
+# The final boss: handle millions of users without breaking
+
+metadata:
+  order: 5
+  title: "The Scale Challenge"
+  description: "Face the ultimate test: scaling to millions of users"
+  zone: "architecture"
+  difficulty: 5
+  estimated_duration: "7-8 minutes"
+
+narrative:
+  intro: "You've gone viral. 10 million users in 24 hours. Your servers are melting. This is it."
+  completion: "You did it. You scaled to infinity. Now rest... until the next viral spike."
+  hint: "Horizontal scaling beats vertical scaling. Load balance everything. Cache aggressively. Database read replicas are your friend."
+
+collectibles:
+  - name: "Load Balancer"
+    type: "infrastructure"
+    description: "Distribute traffic across multiple servers"
+    icon: "⚖️"
+    rarity: "rare"
+    interaction:
+      text: "Load balancers distribute incoming traffic across multiple servers. Round-robin, least connections, or sticky sessions."
+      code_example: "upstream backend {\n  server app1.example.com;\n  server app2.example.com;\n  server app3.example.com;\n}"
+
+  - name: "Database Sharding"
+    type: "database"
+    description: "Partition data across multiple databases"
+    icon: "🗄️"
+    rarity: "legendary"
+    interaction:
+      text: "Sharding splits your database into smaller pieces across multiple servers. User IDs 1-1M on DB1, 1M-2M on DB2, etc."
+      code_example: "shard_key = user_id % num_shards\ndb = shards[shard_key]"
+
+  - name: "CDN"
+    type: "infrastructure"
+    description: "Content Delivery Network for global asset distribution"
+    icon: "🌐"
+    rarity: "rare"
+    interaction:
+      text: "CDNs cache your static assets at edge locations worldwide. Users get content from the nearest server."
+      code_example: "cloudfront.createDistribution({ origins: [s3Bucket] })"
+
+  - name: "Microservices"
+    type: "architecture"
+    description: "Split monolith into independent, scalable services"
+    icon: "🔷"
+    rarity: "legendary"
+    interaction:
+      text: "Break your monolith into small, independent services. Each scales independently. Each can fail independently too!"
+      code_example: "auth-service, user-service, order-service, payment-service, notification-service"
+
+  - name: "Message Queue"
+    type: "infrastructure"
+    description: "Asynchronous job processing with RabbitMQ/SQS"
+    icon: "📨"
+    rarity: "rare"
+    interaction:
+      text: "Message queues let you process jobs asynchronously. Send email later, process images in background, handle spikes gracefully."
+      code_example: "queue.publish('send_email', { to: user.email, subject: 'Welcome!' })"
+
+  - name: "Read Replicas"
+    type: "database"
+    description: "Scale reads with database replication"
+    icon: "📖"
+    rarity: "uncommon"
+    interaction:
+      text: "Read replicas copy your primary database. Send reads to replicas, writes to primary. Scale reads infinitely!"
+      code_example: "write_db = primary\nread_db = replicas.sample"
+
+  - name: "Kubernetes"
+    type: "infrastructure"
+    description: "Container orchestration at massive scale"
+    icon: "☸️"
+    rarity: "legendary"
+    interaction:
+      text: "K8s orchestrates containers across clusters. Auto-scaling, self-healing, rolling deployments. The final boss of DevOps."
+      code_example: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web-app\nspec:\n  replicas: 100"
+
+enemies:
+  - type: "database_bottleneck"
+    name: "Database Bottleneck"
+    description: "A single database struggling under millions of queries"
+    count: 2
+    behavior: "chase"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 🗄️⚠️\n SLOW\n ════"
+        - " 🗄️❌\n SLOW\n ════"
+      color: "#FF4444"
+      animation_speed: 500
+    stats:
+      speed: 70
+      damage: 3
+      health: 6
+    combat:
+      weakness: ["Database Sharding", "Read Replicas"]  # Scale the database!
+
+  - type: "thundering_herd"
+    name: "Thundering Herd"
+    description: "A million users all hitting your API at once"
+    count: 3
+    behavior: "chase"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 🐃🐃\n HERD\n ════"
+        - " 🐃🐃\n RUSH\n ════"
+      color: "#FF6B6B"
+      animation_speed: 300
+    stats:
+      speed: 80
+      damage: 2
+      health: 5
+    combat:
+      weakness: ["Load Balancer", "CDN"]  # Distribute the load!
+
+  - type: "monolith_crash"
+    name: "Monolith Crash"
+    description: "One bug brings down your entire application"
+    count: 2
+    behavior: "patrol"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 💥🏢\n CRASH\n ════"
+        - " 🔥🏢\n CRASH\n ════"
+      color: "#CC0000"
+      animation_speed: 400
+    stats:
+      speed: 45
+      damage: 4
+      health: 8
+    combat:
+      weakness: ["Microservices"]  # Break up the monolith!
+
+platforms:
+  count: 15
+  layout: "chaotic"
+  style: "futuristic"
+  gap_range: [90, 200]
+  density: "very_high"
+
+theme:
+  primary_color: "#00D9FF"  # Neon Blue
+  background_color: "#0A0E27"  # Deep Space Blue
+  platform_color: "#1a1a2e"
+  atmosphere: "digital_megacity"
+
+spawn_point:
+  x: 100
+  y: 300
+
+boss:
+  enabled: true
+  type: "infinite_scale"
+  name: "The Infinite Scale"
+  description: "The final challenge: an application that must scale to infinity"
+  art:
+    frames:
+      - " ╔════════════╗\n ║  ∞ SCALE ∞ ║\n ║ 1M→10M→∞ ║\n ╚════════════╝"
+      - " ╔════════════╗\n ║♾️ SCALE ♾️║\n ║ 1M→10M→∞ ║\n ╚════════════╝"
+    color: "#00FFFF"
+    animation_speed: 500
+  stats:
+    health: 25
+    damage: 4
+    speed: 40
+  combat:
+    weakness: ["Load Balancer", "Database Sharding", "Microservices", "Kubernetes"]  # All scale tools needed!
+  spawn:
+    x: 700
+    y: 150
+  phases:
+    - health_threshold: 75  # At 75% health
+      message: "Scaling to 1 million users!"
+      speed_multiplier: 1.2
+    - health_threshold: 50  # At 50% health
+      message: "Scaling to 10 million users!"
+      speed_multiplier: 1.5
+    - health_threshold: 25  # At 25% health
+      message: "GOING VIRAL - INFINITE SCALE!"
+      speed_multiplier: 2.0
+
+special_mechanics:
+  - type: "traffic_surge"
+    description: "Random traffic spikes test your infrastructure"
+    enabled: false
+
+career_context:
+  milestone: "Principal Engineer / CTO"
+  year: "2020-Present"
+  company: "Unicorn Startup"

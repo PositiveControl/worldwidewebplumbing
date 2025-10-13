@@ -1,0 +1,174 @@
+# Level 4: Cloud Pipelines
+# Deploy to production without breaking everything
+
+metadata:
+  order: 4
+  title: "Cloud Pipelines"
+  description: "Master Docker, Redis, and AWS to deploy your applications to the cloud"
+  zone: "devops"
+  difficulty: 4
+  estimated_duration: "5-6 minutes"
+
+narrative:
+  intro: "Your app works on localhost. Now make it work in production. Without downtime. Good luck."
+  completion: "Deployed! Now you're on call 24/7. Enjoy your pager duty."
+  hint: "Containers solve 'works on my machine'. Caching solves 'why is it so slow'. AWS solves 'where do I host this'."
+
+collectibles:
+  - name: "Docker"
+    type: "devops_tool"
+    description: "Containerize your applications for consistent deployment"
+    icon: "🐋"
+    rarity: "uncommon"
+    interaction:
+      text: "Docker packages your application and dependencies into containers. Solves 'works on my machine' forever."
+      code_example: "FROM node:18\nCOPY . /app\nRUN npm install\nCMD ['npm', 'start']"
+
+  - name: "Redis"
+    type: "database"
+    description: "In-memory data store for caching and session management"
+    icon: "⚡"
+    rarity: "uncommon"
+    interaction:
+      text: "Redis is blazing fast in-memory storage. Perfect for caching, sessions, and pub/sub. Cache ALL the things!"
+      code_example: "redis.set('user:123', userData, 'EX', 3600)"
+
+  - name: "AWS EC2"
+    type: "cloud_service"
+    description: "Elastic Compute Cloud - Virtual servers in the cloud"
+    icon: "☁️"
+    rarity: "rare"
+    interaction:
+      text: "EC2 gives you virtual servers in AWS. Scale up, scale down, scale out. Pay only for what you use."
+      code_example: "aws ec2 run-instances --image-id ami-12345 --instance-type t3.medium"
+
+  - name: "AWS S3"
+    type: "cloud_service"
+    description: "Simple Storage Service - Object storage for files and assets"
+    icon: "📦"
+    rarity: "common"
+    interaction:
+      text: "S3 stores files in the cloud. Infinitely scalable, highly durable. Your CDN's best friend."
+      code_example: "aws s3 cp build/ s3://my-bucket/ --recursive"
+
+  - name: "CI/CD Pipeline"
+    type: "devops_tool"
+    description: "Automated testing and deployment pipeline"
+    icon: "🔄"
+    rarity: "rare"
+    interaction:
+      text: "Continuous Integration and Deployment. Push to main, tests run, deploys happen. No manual steps!"
+      code_example: "on:\n  push:\n    branches: [main]\njobs:\n  deploy:\n    runs-on: ubuntu-latest"
+
+enemies:
+  - type: "memory_leak"
+    name: "Memory Leak"
+    description: "A process consuming memory until the server crashes"
+    count: 2
+    behavior: "chase"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 💾📈\n LEAK\n ════"
+        - " 💾📊\n LEAK\n ════"
+      color: "#FF4444"
+      animation_speed: 800
+    stats:
+      speed: 50
+      damage: 2
+      health: 4
+    combat:
+      weakness: ["Redis"]          # Caching prevents memory growth
+
+  - type: "deployment_failure"
+    name: "Failed Deploy"
+    description: "A deployment that breaks production at 3 AM"
+    count: 2
+    behavior: "patrol"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 🚨❌\n FAIL\n ════"
+        - " 🚨⚠️\n FAIL\n ════"
+      color: "#FF6B6B"
+      animation_speed: 600
+    stats:
+      speed: 40
+      damage: 2
+      health: 5
+    combat:
+      weakness: ["CI/CD Pipeline", "Docker"]  # Automation prevents failed deploys
+
+  - type: "config_drift"
+    name: "Configuration Drift"
+    description: "Production config that diverged from dev mysteriously"
+    count: 1
+    behavior: "static"
+    spawn_strategy: "ground"
+    art:
+      frames:
+        - " ⚙️🔀\n DRIFT\n ════"
+        - " ⚙️❓\n DRIFT\n ════"
+      color: "#FFAA00"
+      animation_speed: 1000
+    stats:
+      speed: 0
+      damage: 1
+      health: 6
+    combat:
+      weakness: ["Docker"]         # Containers eliminate config drift
+
+platforms:
+  count: 12
+  layout: "scattered"
+  style: "industrial"
+  gap_range: [100, 180]
+  density: "high"
+
+theme:
+  primary_color: "#FF9900"  # AWS Orange
+  background_color: "#232F3E"  # AWS Dark Blue
+  platform_color: "#555555"
+  atmosphere: "cloud_datacenter"
+
+spawn_point:
+  x: 100
+  y: 300
+
+boss:
+  enabled: true
+  type: "production_outage"
+  name: "Production Outage"
+  description: "The ultimate nightmare: your entire production infrastructure is down"
+  art:
+    frames:
+      - " ╔══════════╗\n ║ 🚨DOWN🚨 ║\n ║ 503 ERROR ║\n ╚══════════╝"
+      - " ╔══════════╗\n ║🔥DOWN🔥║\n ║ 503 ERROR ║\n ╚══════════╝"
+    color: "#FF0000"
+    animation_speed: 400
+  stats:
+    health: 15
+    damage: 3
+    speed: 35
+  combat:
+    weakness: ["AWS EC2", "AWS S3", "Redis"]  # Cloud infrastructure defeats the outage
+  spawn:
+    x: 650
+    y: 200
+  phases:
+    - health_threshold: 66  # At 66% health
+      message: "Cascading failures detected!"
+      speed_multiplier: 1.3
+    - health_threshold: 33  # At 33% health
+      message: "The entire region is failing!"
+      speed_multiplier: 1.6
+
+special_mechanics:
+  - type: "cache_invalidation"
+    description: "One of the two hard problems in computer science"
+    enabled: false
+
+career_context:
+  milestone: "DevOps Engineer / Cloud Architect"
+  year: "2016-2019"
+  company: "Scale-up Company"
