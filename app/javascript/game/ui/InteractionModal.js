@@ -5,7 +5,7 @@
  *
  * Features:
  * - Display item name, description, and colored icon
- * - Accept/Decline buttons
+ * - Accept/Decline buttons (Space to accept, ESC to decline)
  * - Callback support for user choice
  *
  * TODO: Future enhancements
@@ -16,11 +16,16 @@
  * - State-based interactions (changes based on game progress)
  */
 
+import * as Phaser from "phaser"
+
 export class InteractionModal {
   constructor(scene) {
     this.scene = scene
     this.elements = []
     this.isActive = false
+    this.config = null
+    this.spaceKey = null
+    this.escKey = null
   }
 
   /**
@@ -34,7 +39,16 @@ export class InteractionModal {
     }
 
     this.isActive = true
+    this.config = config
     console.log(`💬 InteractionModal: Showing for ${config.name}`)
+
+    // Get or create keyboard keys (don't replace existing)
+    if (!this.spaceKey) {
+      this.spaceKey = this.scene.input.keyboard.addKey('SPACE', false)
+    }
+    if (!this.escKey) {
+      this.escKey = this.scene.input.keyboard.addKey('ESC', false)
+    }
 
     const width = this.scene.cameras.main.width
     const height = this.scene.cameras.main.height
@@ -141,7 +155,7 @@ export class InteractionModal {
     const buttonY = hasInteraction ? centerY + 180 : centerY + 80
     const acceptBtn = this.scene.add.text(
       centerX - 60, buttonY,
-      "[ ACCEPT ]",
+      "[ Learn ]",
       {
         fontFamily: "Courier New, monospace",
         fontSize: "16px",
@@ -154,8 +168,7 @@ export class InteractionModal {
     .on("pointerover", () => acceptBtn.setColor("#FFFF00"))
     .on("pointerout", () => acceptBtn.setColor("#00FF00"))
     .on("pointerdown", () => {
-      this.hide()
-      if (config.onAccept) config.onAccept()
+      this.acceptAction()
     })
 
     // Decline button
@@ -174,8 +187,7 @@ export class InteractionModal {
     .on("pointerover", () => declineBtn.setColor("#FF8888"))
     .on("pointerout", () => declineBtn.setColor("#FF0000"))
     .on("pointerdown", () => {
-      this.hide()
-      if (config.onDecline) config.onDecline()
+      this.declineAction()
     })
 
     // Store elements for cleanup
@@ -198,6 +210,47 @@ export class InteractionModal {
   }
 
   /**
+   * Update - check for keyboard input
+   */
+  update() {
+    if (!this.isActive) return
+
+    // Check for spacebar (accept)
+    if (this.spaceKey && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+      this.acceptAction()
+    }
+
+    // Check for ESC (decline)
+    if (this.escKey && Phaser.Input.Keyboard.JustDown(this.escKey)) {
+      this.declineAction()
+    }
+  }
+
+  /**
+   * Handle accept action
+   */
+  acceptAction() {
+    // Store callback before hiding (hide() clears config)
+    const callback = this.config?.onAccept
+    this.hide()
+    if (callback) {
+      callback()
+    }
+  }
+
+  /**
+   * Handle decline action
+   */
+  declineAction() {
+    // Store callback before hiding (hide() clears config)
+    const callback = this.config?.onDecline
+    this.hide()
+    if (callback) {
+      callback()
+    }
+  }
+
+  /**
    * Hide and destroy modal
    */
   hide() {
@@ -209,6 +262,7 @@ export class InteractionModal {
       if (element) element.destroy()
     })
     this.elements = []
+    this.config = null
     this.isActive = false
   }
 

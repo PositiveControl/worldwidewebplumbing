@@ -26,7 +26,6 @@ export class InputController {
     // Input references
     this.cursors = null
     this.wasd = null
-    this.spaceBar = null
     this.rKey = null
 
     // Callbacks
@@ -68,9 +67,6 @@ export class InputController {
       right: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
       down: this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S)
     }
-
-    // Space bar for jump
-    this.spaceBar = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
   }
 
   /**
@@ -124,7 +120,7 @@ export class InputController {
     return {
       left: this.cursors.left.isDown || this.wasd.left.isDown,
       right: this.cursors.right.isDown || this.wasd.right.isDown,
-      jump: this.cursors.up.isDown || this.wasd.up.isDown || this.spaceBar.isDown
+      jump: this.cursors.up.isDown || this.wasd.up.isDown
     }
   }
 

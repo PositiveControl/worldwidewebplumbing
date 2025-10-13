@@ -356,6 +356,14 @@ export class LevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || !this.player.body || !this.inputController?.isReady()) return
 
+    // Update modals for keyboard input
+    if (this.interactionModal) {
+      this.interactionModal.update()
+    }
+    if (this.continueModal) {
+      this.continueModal.update()
+    }
+
     // Don't allow movement if level is complete, modal is active, or transitioning
     if (this.levelFlowManager.getIsComplete() ||
         this.interactionModal?.getIsActive() ||
