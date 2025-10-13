@@ -43,13 +43,18 @@ export class AnalyticsManager {
     try {
       console.log('📊 AnalyticsManager: Initializing session...')
 
-      // Get or create visitor UUID from cookie
+      // Get visitor UUID from cookie (if exists)
       this.visitorUuid = this.#getVisitorCookie()
+      console.log('🍪 Client-side cookie value:', this.visitorUuid || 'NOT FOUND')
+      console.log('🍪 All cookies:', document.cookie)
 
       // Create game session
+      // Rails will read the cookie from headers automatically via cookies[:pipeline_plumber_visitor]
+      // We also send visitor_uuid in body as backup
       const response = await fetch('/api/analytics/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin', // Important: Include cookies in request
         body: JSON.stringify({
           visitor_uuid: this.visitorUuid,
           device_info: this.#getDeviceInfo(),
