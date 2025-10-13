@@ -14,6 +14,7 @@
  */
 
 import * as Phaser from "phaser"
+import { ScoringConfig } from "game/config/scoring_config"
 
 export class UIManager {
   constructor(scene) {
@@ -264,53 +265,185 @@ export class UIManager {
     const width = this.scene.cameras.main.width
     const height = this.scene.cameras.main.height
 
-    // Dim background
-    const overlay = this.scene.add.rectangle(0, 0, width, height, 0x000000, 0.8)
-      .setOrigin(0)
-      .setDepth(100)
-
-    // Level complete text
-    const completeText = this.scene.add.text(width / 2, height / 2 - 50, "LEVEL COMPLETE!", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "32px",
-      color: "#00FF00"
-    }).setOrigin(0.5).setDepth(101)
-
-    // Stats
+    // Calculate stats
+    const levelTime = this.scene.levelStartTime ? (Date.now() - this.scene.levelStartTime) / 1000 : 0
+    const minutes = Math.floor(levelTime / 60)
+    const seconds = Math.floor(levelTime % 60)
+    const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`
+    const deaths = this.scene.levelDeaths || 0
     const collected = data.collected || 0
     const total = data.total || 0
-    const statsText = this.scene.add.text(width / 2, height / 2 + 20,
-      `Items Collected: ${collected}/${total}`, {
+    const levelTitle = this.scene.levelData?.title || `Level ${this.scene.levelId}`
+
+    // Calculate grade
+    const grade = this.#calculateGrade(collected, total, deaths, levelTime)
+
+    // Dim background
+    const overlay = this.scene.add.rectangle(0, 0, width, height, 0x000000, 0.85)
+      .setOrigin(0)
+      .setDepth(100)
+      .setAlpha(0)
+
+    // Fade in overlay
+    this.scene.tweens.add({
+      targets: overlay,
+      alpha: 0.85,
+      duration: 300,
+      ease: 'Power2'
+    })
+
+    // Victory banner
+    const banner = this.scene.add.text(width / 2, height / 2 - 120, "★ VICTORY! ★", {
+      fontFamily: "Courier New, monospace",
+      fontSize: "36px",
+      color: "#FFD700",
+      fontStyle: "bold"
+    }).setOrigin(0.5).setDepth(101).setAlpha(0)
+
+    // Level title
+    const titleText = this.scene.add.text(width / 2, height / 2 - 75, levelTitle, {
       fontFamily: "Courier New, monospace",
       fontSize: "16px",
-      color: "#FFFF00"
-    }).setOrigin(0.5).setDepth(101)
+      color: "#AAAAAA"
+    }).setOrigin(0.5).setDepth(101).setAlpha(0)
+
+    // Grade display
+    const gradeText = this.scene.add.text(width / 2, height / 2 - 35, `Grade: ${grade.letter}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "28px",
+      color: grade.color,
+      fontStyle: "bold"
+    }).setOrigin(0.5).setDepth(101).setAlpha(0)
+
+    // Stats panel
+    const statsPanel = this.scene.add.text(width / 2, height / 2 + 30,
+      `⏱️  Time: ${timeStr}\n` +
+      `💀 Deaths: ${deaths}\n` +
+      `📦 Items: ${collected}/${total}`, {
+      fontFamily: "Courier New, monospace",
+      fontSize: "16px",
+      color: "#FFFFFF",
+      align: "left",
+      lineSpacing: 8
+    }).setOrigin(0.5).setDepth(101).setAlpha(0)
 
     // Next level button
-    const nextButton = this.scene.add.text(width / 2, height / 2 + 80, "▶ NEXT LEVEL", {
+    const nextButton = this.scene.add.text(width / 2, height / 2 + 120, "▶ CONTINUE [SPACE]", {
       fontFamily: "Courier New, monospace",
-      fontSize: "20px",
-      color: "#00FFFF",
-      backgroundColor: "#222222",
+      fontSize: "18px",
+      color: "#00FF00",
+      backgroundColor: "#1a1a1a",
       padding: { x: 20, y: 10 }
-    }).setOrigin(0.5).setDepth(101).setInteractive()
+    }).setOrigin(0.5).setDepth(101).setInteractive().setAlpha(0)
 
+    // Button hover effects
     nextButton.on('pointerover', () => {
       nextButton.setColor("#FFFF00")
+      nextButton.setScale(1.05)
     })
 
     nextButton.on('pointerout', () => {
-      nextButton.setColor("#00FFFF")
+      nextButton.setColor("#00FF00")
+      nextButton.setScale(1)
     })
 
+    // Button click
     if (data.onNextLevel) {
       nextButton.on('pointerdown', () => {
         data.onNextLevel()
       })
     }
 
+    // Animate elements in sequence
+    this.scene.tweens.add({
+      targets: banner,
+      alpha: 1,
+      y: height / 2 - 110,
+      duration: 400,
+      ease: 'Back.out'
+    })
+
+    this.scene.tweens.add({
+      targets: titleText,
+      alpha: 1,
+      duration: 300,
+      delay: 200,
+      ease: 'Power2'
+    })
+
+    this.scene.tweens.add({
+      targets: gradeText,
+      alpha: 1,
+      scale: { from: 0.5, to: 1 },
+      duration: 400,
+      delay: 400,
+      ease: 'Back.out'
+    })
+
+    this.scene.tweens.add({
+      targets: statsPanel,
+      alpha: 1,
+      duration: 300,
+      delay: 600,
+      ease: 'Power2'
+    })
+
+    this.scene.tweens.add({
+      targets: nextButton,
+      alpha: 1,
+      duration: 300,
+      delay: 800,
+      ease: 'Power2'
+    })
+
+    // Pulsing effect on button
+    this.scene.tweens.add({
+      targets: nextButton,
+      alpha: 0.7,
+      duration: 800,
+      delay: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut'
+    })
+
     // Track elements for cleanup
-    this.levelCompleteElements = [overlay, completeText, statsText, nextButton]
+    this.levelCompleteElements = [overlay, banner, titleText, gradeText, statsPanel, nextButton]
+  }
+
+  /**
+   * Calculate grade based on performance
+   * @private
+   */
+  #calculateGrade(collected, total, deaths, timeSeconds) {
+    let score = ScoringConfig.baseScore
+
+    // Deduct for missing collectibles
+    const collectionRate = total > 0 ? (collected / total) : 1
+    score -= (1 - collectionRate) * ScoringConfig.penalties.collectibles.weight
+
+    // Deduct for deaths (capped)
+    const deathPenalty = deaths * ScoringConfig.penalties.deaths.perDeath
+    score -= Math.min(deathPenalty, ScoringConfig.penalties.deaths.maxPenalty)
+
+    // Deduct for slow time (capped)
+    const parTime = ScoringConfig.penalties.time.parTimeSeconds
+    if (timeSeconds > parTime) {
+      const overtimeMinutes = (timeSeconds - parTime) / 60
+      const timePenalty = overtimeMinutes * ScoringConfig.penalties.time.perMinuteOverPar
+      score -= Math.min(timePenalty, ScoringConfig.penalties.time.maxPenalty)
+    }
+
+    score = Math.max(0, Math.round(score))
+
+    // Find grade from thresholds (must be sorted descending)
+    const grade = ScoringConfig.thresholds.find(g => score >= g.minScore)
+
+    return {
+      letter: grade?.letter || 'F',
+      color: grade?.color || '#FF0000',
+      score
+    }
   }
 
   /**
