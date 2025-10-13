@@ -150,6 +150,7 @@ export class AnalyticsManager {
       const response = await fetch('/api/analytics/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ events: batch })
       })
 
@@ -178,6 +179,7 @@ export class AnalyticsManager {
       const response = await fetch(`/api/analytics/sessions/${this.sessionId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify(stats)
       })
 
@@ -214,6 +216,7 @@ export class AnalyticsManager {
       const response = await fetch(`/api/analytics/sessions/${this.sessionId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
           session_data: saveData
         })
