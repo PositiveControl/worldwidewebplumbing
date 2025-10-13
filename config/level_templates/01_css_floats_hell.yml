@@ -60,8 +60,7 @@ enemies:
       damage: 1
       health: 3
     combat:
-      weakness: ["overflow: hidden"]  # Clearfix hack is super effective!
-      resistance: ["float: left"]     # More floats don't help
+      weakness: ["overflow: hidden"]  # Clearfix hack is the ONLY way to defeat!
 
 platforms:
   count: 6

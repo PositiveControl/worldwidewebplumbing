@@ -454,7 +454,8 @@ export class EnemyManager {
   }
 
   /**
-   * Calculate damage based on weaknesses and resistances
+   * Calculate damage based on weaknesses
+   * Enemies are ONLY vulnerable to their weaknesses, immune to everything else
    * @param {Object} enemy - Enemy sprite
    * @param {string} skillName - Skill being used
    * @returns {number} - Calculated damage
@@ -462,33 +463,40 @@ export class EnemyManager {
   calculateDamage(enemy, skillName) {
     const baseDamage = 1
     const weakness = enemy.getData('weakness') || []
-    const resistance = enemy.getData('resistance') || []
 
-    // Check for weakness (2x damage)
+    // Check for weakness (only source of damage)
     if (weakness.includes(skillName)) {
       console.log(`🎯 Weakness! ${skillName} is super effective!`)
       return baseDamage * 2
     }
 
-    // Check for resistance (0.5x damage)
-    if (resistance.includes(skillName)) {
-      console.log(`🛡️ Resistance! ${skillName} is not very effective...`)
-      return baseDamage * 0.5
-    }
-
-    // Normal damage
-    return baseDamage
+    // Immune to everything except weaknesses
+    console.log(`🛡️ Immune! ${skillName} has no effect on ${enemy.getData('name')}`)
+    return 0
   }
 
   /**
-   * Show damage number above enemy
+   * Show damage number or immunity message above enemy
    * @param {Object} enemy - Enemy sprite
    * @param {number} damage - Damage amount
    * @private
    */
   #showDamageNumber(enemy, damage) {
-    const color = damage >= 2 ? "#FFFF00" : damage <= 0.5 ? "#888888" : "#FFFFFF"
-    const text = damage >= 2 ? `${damage}!` : `-${damage}`
+    let color, text
+
+    if (damage === 0) {
+      // Immune - show "Unaffected"
+      color = "#999999"
+      text = "Unaffected"
+    } else if (damage >= 2) {
+      // Weakness hit
+      color = "#FFFF00"
+      text = `-${damage}!`
+    } else {
+      // Normal damage
+      color = "#FFFFFF"
+      text = `-${damage}`
+    }
 
     const damageText = this.scene.add.text(
       enemy.x,

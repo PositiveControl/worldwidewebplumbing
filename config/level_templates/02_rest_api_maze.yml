@@ -60,8 +60,7 @@ enemies:
       damage: 2
       health: 4
     combat:
-      weakness: ["POST /login"]      # Proper auth fixes backend errors
-      resistance: ["GET /users"]     # Reading data doesn't fix server errors
+      weakness: ["POST /login"]      # Proper auth is the ONLY fix!
 
   - type: "status_404"
     name: "Not Found"
@@ -80,8 +79,7 @@ enemies:
       damage: 1
       health: 2
     combat:
-      weakness: ["GET /users"]       # Finding the right endpoint!
-      resistance: ["Status 429"]     # Rate limiting won't help find endpoints
+      weakness: ["GET /users"]       # Finding the right endpoint is the ONLY fix!
 
 platforms:
   count: 8
