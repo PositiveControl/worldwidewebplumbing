@@ -18,23 +18,23 @@ export class CollectionLegendUI {
     this.container = null
     this.itemTexts = {}
 
-    // All collectible types (should match CollectibleManager.collectibleArt)
-    this.collectibleTypes = [
-      { name: "Ruby", color: "#FF0066" },
-      { name: "JavaScript", color: "#F7DF1E" },
-      { name: "Git", color: "#F05032" },
-      { name: "Rails", color: "#CC0000" },
-      { name: "Testing", color: "#00FF00" },
-      { name: "PostgreSQL", color: "#336791" },
-      { name: "React", color: "#61DAFB" }
-    ]
+    // Collectible types will be set from level data
+    this.collectibleTypes = []
   }
 
   /**
    * Create the collection legend UI
+   * @param {Array} collectibleDefinitions - Collectible definitions from level template
    */
-  create() {
+  create(collectibleDefinitions = []) {
     console.log("📋 CollectionLegendUI: Creating legend")
+
+    // Convert definitions to legend format
+    this.collectibleTypes = collectibleDefinitions.map(def => ({
+      name: def.name,
+      color: this.getRarityColor(def.rarity),
+      icon: def.icon
+    }))
 
     const startX = 15
     const startY = 80
@@ -58,7 +58,8 @@ export class CollectionLegendUI {
 
       const checkmark = isCollected ? "✓" : " "
       const color = isCollected ? item.color : "#444444"
-      const text = `${checkmark} ${item.name}`
+      const icon = item.icon || "💎"
+      const text = `${checkmark} ${icon} ${item.name}`
 
       const textObj = this.scene.add.text(startX, y, text, {
         fontFamily: "Courier New, monospace",
@@ -70,6 +71,20 @@ export class CollectionLegendUI {
     })
 
     console.log("✓ Collection legend created")
+  }
+
+  /**
+   * Get color based on rarity
+   */
+  getRarityColor(rarity) {
+    const rarityColors = {
+      common: "#AAAAAA",
+      uncommon: "#00FF00",
+      rare: "#0099FF",
+      epic: "#9966FF",
+      legendary: "#FFD700"
+    }
+    return rarityColors[rarity] || rarityColors.common
   }
 
   /**

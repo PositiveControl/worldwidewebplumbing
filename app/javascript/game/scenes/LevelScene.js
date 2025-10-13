@@ -96,7 +96,8 @@ export class LevelScene extends Phaser.Scene {
     this.uiManager.create({
       levelSeed: this.levelSeed,
       totalCollectibles: this.levelData.config?.collectibles?.types?.length || 0,
-      maxHealth: this.playerController.getMaxHealth()
+      maxHealth: this.playerController.getMaxHealth(),
+      collectibleDefinitions: this.levelData.config?.collectibles?.definitions || []
     })
 
     // Interaction UI
@@ -228,9 +229,9 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Extract collectible types array from template config
-    const collectibles = this.levelData.config?.collectibles?.types || []
-    this.collectibleManager.create(collectibles)
+    // Pass full collectible definitions from template
+    const definitions = this.levelData.config?.collectibles?.definitions || []
+    this.collectibleManager.createFromDefinitions(definitions)
     this.collectibleManager.setupCollision(this.player)
 
     // Register collection callback
@@ -257,9 +258,9 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Extract enemy types array from template config
-    const enemies = this.levelData.config?.enemies?.types || []
-    this.enemyManager.create(enemies)
+    // Pass full enemy definitions from template
+    const definitions = this.levelData.config?.enemies?.definitions || []
+    this.enemyManager.createFromDefinitions(definitions)
 
     // Setup collision with player
     this.enemyManager.setupCollision(this.player, (player, enemy) => {

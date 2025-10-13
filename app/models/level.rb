@@ -1,5 +1,5 @@
-# Explicitly load LevelTemplateManager
-require Rails.root.join('app', 'services', 'level_template_manager')
+# Explicitly load LevelTemplateLoader
+require Rails.root.join('app', 'services', 'level_template_loader')
 
 class Level < ApplicationRecord
   belongs_to :career_milestone
@@ -57,16 +57,17 @@ class Level < ApplicationRecord
 
   # Get level metadata
   def metadata
-    ::LevelTemplateManager.get_level_meta(order, zone: zone, difficulty: difficulty)
+    ::LevelTemplateLoader.get_metadata(order) || {}
+  end
+
+  # Get full template data
+  def template
+    ::LevelTemplateLoader.load_template(order)
   end
 
   # Regenerate config from template (useful for updates)
   def regenerate_config!
-    self.config = ::LevelTemplateManager.generate_config(
-      order,
-      zone: zone,
-      difficulty: difficulty
-    )
+    self.config = ::LevelTemplateLoader.generate_config(order)
     save!
   end
 
@@ -75,11 +76,7 @@ class Level < ApplicationRecord
   def ensure_config_from_template
     # Only generate if config is empty or nil
     if config.blank?
-      self.config = ::LevelTemplateManager.generate_config(
-        order,
-        zone: zone,
-        difficulty: difficulty
-      )
+      self.config = ::LevelTemplateLoader.generate_config(order)
     end
   end
 end

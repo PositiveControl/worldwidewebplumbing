@@ -30,7 +30,7 @@ export class UIManager {
 
   /**
    * Create all UI elements
-   * @param {Object} config - { levelSeed, totalCollectibles, maxHealth }
+   * @param {Object} config - { levelSeed, totalCollectibles, maxHealth, collectibleDefinitions }
    */
   create(config = {}) {
     console.log("🖥️ UIManager: Creating UI")
@@ -74,7 +74,7 @@ export class UIManager {
 
     // Collection legend (session-wide progress)
     this.collectionLegend = new CollectionLegendUI(this.scene)
-    this.collectionLegend.create()
+    this.collectionLegend.create(config.collectibleDefinitions || [])
 
     // Store reference in scene for CollectibleManager to access
     this.scene.collectionLegend = this.collectionLegend

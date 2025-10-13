@@ -1,0 +1,105 @@
+# Level 2: REST API Maze
+# Navigate the complex world of HTTP methods and status codes
+
+metadata:
+  order: 2
+  title: "REST API Maze"
+  description: "Master HTTP verbs and status codes in the labyrinth of RESTful services"
+  zone: "backend"
+  difficulty: 2
+  estimated_duration: "3-4 minutes"
+
+narrative:
+  intro: "Your frontend needs data. The API gateway beckons. But which endpoint? Which method?"
+  completion: "200 OK. You've successfully navigated the REST maze. Don't forget to handle errors!"
+  hint: "GET retrieves, POST creates, PUT updates, DELETE removes. Remember: verbs matter."
+
+collectibles:
+  - name: "GET /users"
+    type: "http_method"
+    description: "Retrieve a list of users from the API"
+    icon: "📥"
+    rarity: "common"
+    interaction:
+      text: "GET requests retrieve data without side effects. The foundation of REST APIs."
+      code_example: "fetch('/api/users').then(res => res.json())"
+
+  - name: "POST /login"
+    type: "http_method"
+    description: "Authenticate and create a session"
+    icon: "🔐"
+    rarity: "uncommon"
+    interaction:
+      text: "POST creates new resources. In this case, a new authenticated session."
+      code_example: "fetch('/api/login', { method: 'POST', body: JSON.stringify(credentials) })"
+
+  - name: "Status 429"
+    type: "http_status"
+    description: "Too Many Requests - You've been rate limited"
+    icon: "🚫"
+    rarity: "rare"
+    interaction:
+      text: "429 Too Many Requests: The server is telling you to slow down. Implement exponential backoff!"
+      code_example: "if (response.status === 429) { await sleep(retryAfter * 1000); }"
+
+enemies:
+  - type: "status_500"
+    name: "Internal Server Error"
+    description: "An unhandled exception on the backend"
+    count: 2
+    behavior: "patrol"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 5️⃣0️⃣0️⃣\n ❌ERROR\n ════"
+        - " 5️⃣0️⃣0️⃣\n ❌FAIL\n ════"
+      color: "#FF0000"
+      animation_speed: 800
+    stats:
+      speed: 40
+      damage: 2
+      health: 1
+
+  - type: "status_404"
+    name: "Not Found"
+    description: "The endpoint you're looking for doesn't exist"
+    count: 1
+    behavior: "patrol"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 4️⃣0️⃣4️⃣\n ？？\n ════"
+        - " 4️⃣0️⃣4️⃣\n ？！\n ════"
+      color: "#FFA500"
+      animation_speed: 1000
+    stats:
+      speed: 50
+      damage: 1
+      health: 1
+
+platforms:
+  count: 8
+  layout: "maze"
+  style: "industrial"
+  gap_range: [100, 180]
+  density: "high"
+
+theme:
+  primary_color: "#FF9900"
+  background_color: "#001100"
+  platform_color: "#555555"
+  atmosphere: "server_room"
+
+spawn_point:
+  x: 100
+  y: 300
+
+special_mechanics:
+  - type: "rate_limit"
+    description: "Moving too fast triggers rate limiting"
+    enabled: false
+
+career_context:
+  milestone: "Backend Developer"
+  year: "2010-2012"
+  company: "Growing Startup"

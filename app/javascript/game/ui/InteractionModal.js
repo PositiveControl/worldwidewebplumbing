@@ -47,9 +47,10 @@ export class InteractionModal {
       .setDepth(200)
       .setInteractive()
 
-    // Modal background
-    const modalWidth = Math.min(400, width - 40)
-    const modalHeight = 250
+    // Modal background (larger if we have interaction data)
+    const hasInteraction = config.interaction && config.interaction.text
+    const modalWidth = Math.min(500, width - 40)
+    const modalHeight = hasInteraction ? 350 : 250
     const modalBg = this.scene.add.rectangle(
       centerX, centerY,
       modalWidth, modalHeight,
@@ -102,9 +103,44 @@ export class InteractionModal {
       }
     ).setOrigin(0.5).setDepth(202)
 
-    // Accept button
+    // Interaction text (if available from template)
+    let interactionText = null
+    let codeExample = null
+    if (config.interaction) {
+      if (config.interaction.text) {
+        interactionText = this.scene.add.text(
+          centerX, centerY + 70,
+          config.interaction.text,
+          {
+            fontFamily: "Courier New, monospace",
+            fontSize: "12px",
+            color: "#AAAAAA",
+            align: "center",
+            wordWrap: { width: modalWidth - 60 }
+          }
+        ).setOrigin(0.5).setDepth(202)
+      }
+
+      if (config.interaction.code_example) {
+        codeExample = this.scene.add.text(
+          centerX, centerY + 130,
+          config.interaction.code_example,
+          {
+            fontFamily: "Courier New, monospace",
+            fontSize: "11px",
+            color: "#00FF00",
+            backgroundColor: "#001100",
+            padding: { x: 10, y: 5 },
+            align: "left"
+          }
+        ).setOrigin(0.5).setDepth(202)
+      }
+    }
+
+    // Accept button (position depends on whether we have interaction content)
+    const buttonY = hasInteraction ? centerY + 180 : centerY + 80
     const acceptBtn = this.scene.add.text(
-      centerX - 60, centerY + 80,
+      centerX - 60, buttonY,
       "[ ACCEPT ]",
       {
         fontFamily: "Courier New, monospace",
@@ -124,7 +160,7 @@ export class InteractionModal {
 
     // Decline button
     const declineBtn = this.scene.add.text(
-      centerX + 60, centerY + 80,
+      centerX + 60, buttonY,
       "[ DECLINE ]",
       {
         fontFamily: "Courier New, monospace",
@@ -153,6 +189,10 @@ export class InteractionModal {
       acceptBtn,
       declineBtn
     ]
+
+    // Add optional elements if they exist
+    if (interactionText) this.elements.push(interactionText)
+    if (codeExample) this.elements.push(codeExample)
 
     console.log("✓ Interaction modal shown")
   }

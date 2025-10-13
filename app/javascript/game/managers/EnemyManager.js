@@ -104,6 +104,57 @@ export class EnemyManager {
   }
 
   /**
+   * Create enemies from level template definitions
+   * @param {Array} definitions - Array of enemy definition objects
+   */
+  createFromDefinitions(definitions) {
+    console.log("👾 EnemyManager: Creating enemies from definitions")
+
+    if (!definitions || definitions.length === 0) {
+      console.log("⚠ No enemies to create")
+      return
+    }
+
+    // Create physics group
+    this.enemiesGroup = this.scene.physics.add.group()
+
+    const width = this.scene.cameras.main.width
+    const groundY = this.scene.cameras.main.height - 50
+
+    let enemyIndex = 0
+    definitions.forEach((definition) => {
+      const count = definition.count || 1
+
+      // Create multiple instances of this enemy type
+      for (let i = 0; i < count; i++) {
+        // Build enemy data from template definition
+        const enemyData = {
+          frames: definition.art?.frames || ["?"],
+          color: definition.art?.color || "#FF0000",
+          speed: definition.stats?.speed || 50,
+          animation_speed: definition.art?.animation_speed || 1000
+        }
+
+        const position = this.#calculatePosition(enemyIndex, width, groundY)
+        const sprite = this.#createEnemySprite(position, enemyData, definition.type)
+
+        // Store definition on sprite for future reference
+        sprite.setData('definition', definition)
+
+        this.enemiesGroup.add(sprite)
+
+        // Setup collisions
+        this.scene.physics.add.collider(sprite, this.ground)
+        this.scene.physics.add.collider(sprite, this.platforms)
+
+        enemyIndex++
+      }
+    })
+
+    console.log(`✓ Created ${enemyIndex} enemies from definitions`)
+  }
+
+  /**
    * Calculate enemy spawn position
    * @private
    */

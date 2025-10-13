@@ -1,0 +1,96 @@
+# Level 3: React Hooks Valley
+# Master the art of useState, useEffect, and the component lifecycle
+
+metadata:
+  order: 3
+  title: "React Hooks Valley"
+  description: "Traverse the lifecycle methods and discover the power of hooks"
+  zone: "frontend"
+  difficulty: 3
+  estimated_duration: "4-5 minutes"
+
+narrative:
+  intro: "Class components are legacy. The valley of hooks awaits. Can you manage state without losing your mind?"
+  completion: "You've achieved functional enlightenment. The hooks are strong with this one."
+  hint: "Dependencies matter. Infinite loops lurk in missing dependency arrays."
+
+collectibles:
+  - name: "useState"
+    type: "react_hook"
+    description: "Manage component state in functional components"
+    icon: "📦"
+    rarity: "common"
+    interaction:
+      text: "useState lets you add React state to functional components. Returns current state and updater function."
+      code_example: "const [count, setCount] = useState(0);"
+
+  - name: "useEffect"
+    type: "react_hook"
+    description: "Perform side effects in functional components"
+    icon: "⚡"
+    rarity: "uncommon"
+    interaction:
+      text: "useEffect runs after render. Use dependency array to control when it runs. Cleanup with return function."
+      code_example: "useEffect(() => { fetchData(); return () => cleanup(); }, [id]);"
+
+enemies:
+  - type: "infinite_loop"
+    name: "Missing Dependency"
+    description: "A useEffect without proper dependencies causing infinite renders"
+    count: 3
+    behavior: "chase"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " ♾️∞♾️\n 🔄🔄\n ════"
+        - " ∞♾️∞\n 🔄🔄\n ════"
+      color: "#FF00FF"
+      animation_speed: 500
+    stats:
+      speed: 60
+      damage: 2
+      health: 1
+
+  - type: "stale_closure"
+    name: "Stale Closure"
+    description: "A function that captured an old version of state"
+    count: 1
+    behavior: "patrol"
+    spawn_strategy: "platform"
+    art:
+      frames:
+        - " 📦❌\n OLD\n ════"
+        - " 📦⚠️\n OLD\n ════"
+      color: "#FFFF00"
+      animation_speed: 1200
+    stats:
+      speed: 40
+      damage: 1
+      health: 2
+
+platforms:
+  count: 10
+  layout: "elevated"
+  style: "modern"
+  gap_range: [120, 200]
+  density: "medium"
+
+theme:
+  primary_color: "#61DAFB"
+  background_color: "#282C34"
+  platform_color: "#444444"
+  atmosphere: "modern_spa"
+
+spawn_point:
+  x: 100
+  y: 300
+
+special_mechanics:
+  - type: "re_render"
+    description: "Collecting skills triggers visual re-render effect"
+    enabled: false
+
+career_context:
+  milestone: "Senior Frontend Engineer"
+  year: "2019-2021"
+  company: "Tech Company"

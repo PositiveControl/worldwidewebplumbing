@@ -1,0 +1,85 @@
+# Level 1: CSS Floats Hell
+# A journey through the dark ages of CSS float-based layouts
+
+metadata:
+  order: 1
+  title: "CSS Floats Hell"
+  description: "Navigate the treacherous world of float-based layouts before flexbox existed"
+  zone: "frontend"
+  difficulty: 1
+  estimated_duration: "2-3 minutes"
+
+narrative:
+  intro: "The year is 2005. Tables are dying. Floats are the future. Or so they said..."
+  completion: "You've mastered the float! Now try forgetting everything you just learned."
+  hint: "Remember: floats break normal document flow. Clear them wisely."
+
+collectibles:
+  - name: "clear: both"
+    type: "css_property"
+    description: "Clears floats and prevents wrapping chaos"
+    icon: "🧹"
+    rarity: "common"
+    interaction:
+      text: "The clear property: Your best friend when floats go rogue. Forces elements below all floated elements."
+      code_example: ".clearfix { clear: both; }"
+
+  - name: "float: left"
+    type: "css_property"
+    description: "Float element to the left side"
+    icon: "⬅️"
+    rarity: "common"
+    interaction:
+      text: "Float left pulls an element out of normal flow and positions it to the left."
+      code_example: ".sidebar { float: left; width: 200px; }"
+
+  - name: "overflow: hidden"
+    type: "css_property"
+    description: "The secret clearfix hack that changed everything"
+    icon: "🎩"
+    rarity: "rare"
+    interaction:
+      text: "The classic clearfix hack! Setting overflow: hidden on a parent creates a new block formatting context."
+      code_example: ".container { overflow: hidden; /* Contains floats! */ }"
+
+enemies:
+  - type: "float_collapse"
+    name: "Collapsed Container"
+    description: "A parent div that forgot its floated children exist"
+    count: 2
+    behavior: "static"
+    spawn_strategy: "ground"
+    art:
+      frames:
+        - " ╔══╗\n ║  ║\n ╚══╝"
+        - " ╔══╗\n ║~~║\n ╚══╝"
+      color: "#FF6B6B"
+      animation_speed: 1000
+    stats:
+      speed: 0
+      damage: 1
+      health: 1
+
+platforms:
+  count: 6
+  layout: "progressive"
+  style: "basic"
+  gap_range: [80, 150]
+  density: "medium"
+
+theme:
+  primary_color: "#00FFFF"
+  background_color: "#000033"
+  platform_color: "#666666"
+  atmosphere: "retro"
+
+spawn_point:
+  x: 100
+  y: 300
+
+special_mechanics: []
+
+career_context:
+  milestone: "Junior Developer"
+  year: "2005-2008"
+  company: "Your First Startup"

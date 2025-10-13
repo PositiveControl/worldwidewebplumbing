@@ -102,6 +102,62 @@ export class CollectibleManager {
   }
 
   /**
+   * Create collectibles from level template definitions
+   * @param {Array} definitions - Array of collectible definition objects
+   */
+  createFromDefinitions(definitions) {
+    console.log("🎨 CollectibleManager: Creating collectibles from definitions")
+
+    if (!definitions || definitions.length === 0) {
+      console.log("⚠ No collectibles to create")
+      return
+    }
+
+    this._totalCount = definitions.length
+
+    // Create physics group
+    this.collectiblesGroup = this.scene.physics.add.group({
+      allowGravity: false,
+      immovable: true
+    })
+
+    const width = this.scene.cameras.main.width
+    const groundY = this.scene.cameras.main.height - 50
+
+    definitions.forEach((definition, index) => {
+      // Create art from definition (use icon if available, otherwise fallback to generic art)
+      const collectibleData = {
+        art: definition.icon || "💎",
+        color: this.getRarityColor(definition.rarity)
+      }
+
+      const position = this.#calculatePosition(width, groundY)
+      const sprite = this.#createCollectibleSprite(position, collectibleData, definition.name, index)
+
+      // Store the full definition on the sprite for interaction modals
+      sprite.setData('definition', definition)
+
+      this.collectiblesGroup.add(sprite)
+    })
+
+    console.log(`✓ Created ${this._totalCount} collectibles from definitions`)
+  }
+
+  /**
+   * Get color based on rarity
+   */
+  getRarityColor(rarity) {
+    const rarityColors = {
+      common: "#AAAAAA",
+      uncommon: "#00FF00",
+      rare: "#0099FF",
+      epic: "#9966FF",
+      legendary: "#FFD700"
+    }
+    return rarityColors[rarity] || rarityColors.common
+  }
+
+  /**
    * Calculate collectible position using placement strategies
    * @private
    */
@@ -216,7 +272,17 @@ export class CollectibleManager {
     collectible.body.enable = false
 
     const name = collectible.getData("name")
-    const collectibleData = this.collectibleArt[name]
+    const definition = collectible.getData("definition")
+
+    // Get color from either template definition or legacy art
+    let color
+    if (definition) {
+      color = this.getRarityColor(definition.rarity)
+    } else {
+      const collectibleData = this.collectibleArt[name]
+      color = collectibleData?.color || "#FFFFFF"
+    }
+
     console.log(`✨ Collected: ${name}`)
 
     // Track collected item type in registry (session-wide)
@@ -228,7 +294,7 @@ export class CollectibleManager {
 
       // Update collection legend
       if (this.scene.collectionLegend) {
-        this.scene.collectionLegend.markCollected(name, collectibleData.color)
+        this.scene.collectionLegend.markCollected(name, color)
       }
     }
 
@@ -423,20 +489,35 @@ export class CollectibleManager {
 
     const collectible = this.nearestCollectible
     const name = collectible.getData("name")
-    const collectibleData = this.collectibleArt[name]
 
-    if (!collectibleData) return false
+    // Check if this collectible has a definition (from template)
+    const definition = collectible.getData("definition")
 
-    console.log(`🤝 Attempting to interact with: ${name}`)
+    let modalConfig
+    if (definition) {
+      // Use definition data from template
+      console.log(`🤝 Interacting with template collectible: ${name}`)
+      modalConfig = {
+        name: definition.name,
+        art: definition.icon || "💎",
+        color: this.getRarityColor(definition.rarity),
+        description: definition.description,
+        interaction: definition.interaction, // Rich interaction data
+        type: definition.type,
+        onAccept: () => {
+          this.handleCollection(collectible)
+        },
+        onDecline: () => {
+          console.log(`❌ Declined: ${name}`)
+        }
+      }
+    } else {
+      // Fallback to old collectible art system
+      const collectibleData = this.collectibleArt[name]
+      if (!collectibleData) return false
 
-    // Hide tooltip
-    if (this.scene.tooltipManager) {
-      this.scene.tooltipManager.hide()
-    }
-
-    // Show interaction modal
-    if (this.scene.interactionModal) {
-      this.scene.interactionModal.show({
+      console.log(`🤝 Interacting with legacy collectible: ${name}`)
+      modalConfig = {
         name: name,
         art: collectibleData.art,
         color: collectibleData.color,
@@ -447,7 +528,17 @@ export class CollectibleManager {
         onDecline: () => {
           console.log(`❌ Declined: ${name}`)
         }
-      })
+      }
+    }
+
+    // Hide tooltip
+    if (this.scene.tooltipManager) {
+      this.scene.tooltipManager.hide()
+    }
+
+    // Show interaction modal
+    if (this.scene.interactionModal) {
+      this.scene.interactionModal.show(modalConfig)
     }
 
     return true
