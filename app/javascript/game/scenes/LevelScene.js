@@ -14,6 +14,7 @@ import { ContinueModal } from "game/ui/ContinueModal"
 import { LevelTransitionManager } from "game/ui/LevelTransitionManager"
 import { SkillInventoryManager } from "game/managers/SkillInventoryManager"
 import { CombatManager } from "game/managers/CombatManager"
+import { BossManager } from "game/managers/BossManager"
 
 /**
  * LevelScene - Main game level orchestrator
@@ -128,6 +129,15 @@ export class LevelScene extends Phaser.Scene {
       this.playerController // playerController for facing direction
     )
     this.combatManager.setup()
+
+    // Boss Manager
+    this.bossManager = new BossManager(
+      this,
+      this.ground,
+      this.platforms,
+      this.soundManager,
+      this.playerController
+    )
 
     // Input
     this.inputController = new InputController(this)
@@ -267,12 +277,7 @@ export class LevelScene extends Phaser.Scene {
         }
       }
 
-      if (data.isComplete) {
-        this.levelFlowManager.spawnExitDoor(
-          this.collectibleManager.collectedCount,
-          this.collectibleManager.totalCount
-        )
-      }
+      // Don't spawn door here - door spawns after defeating boss/enemies
     })
   }
 
@@ -306,6 +311,57 @@ export class LevelScene extends Phaser.Scene {
       this.combatManager.setEnemyManager(this.enemyManager)
       this.combatManager.setupEnemyCollision(this.enemyManager.enemiesGroup)
     }
+
+    // Setup boss spawn callback when all enemies defeated
+    this.enemyManager.onAllEnemiesDefeated(() => {
+      console.log("🎊 All enemies defeated! Spawning boss...")
+      this.spawnBoss()
+    })
+  }
+
+  /**
+   * Spawn boss (called when all enemies defeated)
+   */
+  spawnBoss() {
+    const bossConfig = this.levelData.config?.boss
+    if (!bossConfig || !bossConfig.enabled) {
+      console.log("ℹ️ No boss configured, level complete!")
+      // No boss - proceed to level complete
+      this.levelFlowManager.spawnExitDoor(
+        this.collectibleManager.collectedCount,
+        this.collectibleManager.totalCount
+      )
+      return
+    }
+
+    // Spawn the boss
+    this.bossManager.spawnBoss(bossConfig)
+
+    // Setup projectile collision with boss
+    if (this.combatManager && this.bossManager.getBossSprite()) {
+      this.physics.add.overlap(
+        this.combatManager.projectilesGroup,
+        this.bossManager.getBossSprite(),
+        (projectile, boss) => {
+          const skillName = projectile.getData('skillName')
+          if (skillName) {
+            this.bossManager.takeDamage(skillName)
+          }
+        },
+        null,
+        this
+      )
+    }
+
+    // Setup boss defeated callback
+    this.bossManager.onBossDefeated(() => {
+      console.log("🎉 Boss defeated! Level complete!")
+      // Spawn exit door
+      this.levelFlowManager.spawnExitDoor(
+        this.collectibleManager.collectedCount,
+        this.collectibleManager.totalCount
+      )
+    })
   }
 
   // ============================================================================
@@ -441,6 +497,11 @@ export class LevelScene extends Phaser.Scene {
     if (this.combatManager) {
       this.combatManager.update(delta)
     }
+
+    // Update boss (movement, animation, phases)
+    if (this.bossManager) {
+      this.bossManager.update(delta)
+    }
   }
 
   /**
@@ -480,6 +541,12 @@ export class LevelScene extends Phaser.Scene {
     if (this.combatManager) {
       this.combatManager.destroy()
       this.combatManager = null
+    }
+
+    // Destroy boss manager
+    if (this.bossManager) {
+      this.bossManager.destroy()
+      this.bossManager = null
     }
 
     // Clear references

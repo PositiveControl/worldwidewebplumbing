@@ -31,6 +31,7 @@ pin "game/managers/EnemyManager", to: "game/managers/EnemyManager.js"
 pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"
 pin "game/managers/SkillInventoryManager", to: "game/managers/SkillInventoryManager.js"
 pin "game/managers/CombatManager", to: "game/managers/CombatManager.js"
+pin "game/managers/BossManager", to: "game/managers/BossManager.js"
 
 # UI
 pin "game/ui/UIManager", to: "game/ui/UIManager.js"

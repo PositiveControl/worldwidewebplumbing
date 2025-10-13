@@ -38,6 +38,7 @@ class LevelTemplateLoader
         platforms: generate_platform_config(template),
         enemies: generate_enemy_config(template),
         collectibles: generate_collectible_config(template),
+        boss: generate_boss_config(template),
         spawn_point: template.dig('spawn_point') || { x: 100, y: 300 },
         theme: template.dig('theme'),
         narrative: template.dig('narrative'),
@@ -126,6 +127,23 @@ class LevelTemplateLoader
             interaction: c['interaction']
           }
         }
+      }
+    end
+
+    def generate_boss_config(template)
+      boss = template['boss']
+      return nil unless boss && boss['enabled']
+
+      {
+        enabled: true,
+        type: boss['type'],
+        name: boss['name'],
+        description: boss['description'],
+        art: boss['art'],
+        stats: boss['stats'],
+        combat: boss['combat'],
+        spawn: boss['spawn'] || { x: 600, y: 200 },
+        phases: boss['phases'] || []
       }
     end
   end

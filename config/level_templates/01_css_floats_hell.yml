@@ -81,6 +81,31 @@ spawn_point:
 
 special_mechanics: []
 
+boss:
+  enabled: true
+  type: "layout_nightmare"
+  name: "The Legacy Layout"
+  description: "A monstrous float-based layout from the dark ages"
+  art:
+    frames:
+      - " ╔════════╗\n ║ LEGACY ║\n ║ LAYOUT ║\n ╚════════╝"
+      - " ╔════════╗\n ║~LEGACY~║\n ║~LAYOUT~║\n ╚════════╝"
+    color: "#FF0000"
+    animation_speed: 600
+  stats:
+    health: 10
+    damage: 2
+    speed: 30
+  combat:
+    weakness: ["overflow: hidden", "clear: both"]
+  spawn:
+    x: 600
+    y: 200
+  phases:
+    - health_threshold: 50  # At 50% health
+      message: "The layout is collapsing!"
+      speed_multiplier: 1.5
+
 career_context:
   milestone: "Junior Developer"
   year: "2005-2008"
