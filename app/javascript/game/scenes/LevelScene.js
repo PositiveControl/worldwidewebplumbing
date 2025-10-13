@@ -12,6 +12,7 @@ import { TooltipManager } from "game/ui/TooltipManager"
 import { InteractionModal } from "game/ui/InteractionModal"
 import { ContinueModal } from "game/ui/ContinueModal"
 import { LevelTransitionManager } from "game/ui/LevelTransitionManager"
+import { SkillInventoryManager } from "game/managers/SkillInventoryManager"
 
 /**
  * LevelScene - Main game level orchestrator
@@ -112,6 +113,9 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager,
       this.uiManager
     )
+
+    // Skill Inventory (Combat System)
+    this.skillInventoryManager = new SkillInventoryManager()
 
     // Input
     this.inputController = new InputController(this)
@@ -237,6 +241,14 @@ export class LevelScene extends Phaser.Scene {
     // Register collection callback
     this.collectibleManager.onCollect((data) => {
       this.updateCollectiblesUI()
+
+      // Add skill to inventory when collected
+      if (this.skillInventoryManager && data.name) {
+        const added = this.skillInventoryManager.addSkill(data.name)
+        if (added) {
+          console.log(`🎒 Added skill "${data.name}" to inventory (${this.skillInventoryManager.getSkillCount()}/10)`)
+        }
+      }
 
       if (data.isComplete) {
         this.levelFlowManager.spawnExitDoor(
@@ -443,5 +455,6 @@ export class LevelScene extends Phaser.Scene {
     this.levelFlowManager = null
     this.inputController = null
     this.collectionLegend = null
+    this.skillInventoryManager = null
   }
 }
