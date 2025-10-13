@@ -19,7 +19,7 @@ export class InputController {
     // Configuration
     this.config = {
       enableTouch: config.enableTouch !== false,
-      enableSeedReplay: config.enableSeedReplay !== false,
+      enableSeedReplay: config.enableSeedReplay === true,
       jumpPower: config.jumpPower || -400
     }
 
