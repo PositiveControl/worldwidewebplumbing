@@ -7,15 +7,21 @@ module Api
         device_type: params[:device_info]&.dig(:type) || "unknown"
       )
 
-      # Get previous save data from most recent session
+      # Get previous save data from most recent session WITH data
       previous_save_data = nil
       if visitor.visit_count > 1
-        previous_session = visitor.game_sessions.where.not(id: game_session.id).order(started_at: :desc).first
+        # Find the most recent session that has non-empty session_data
+        previous_session = visitor.game_sessions
+          .where.not(id: game_session.id)
+          .where.not(session_data: [nil, {}])
+          .order(started_at: :desc)
+          .first
+
         if previous_session
           previous_save_data = previous_session.session_state
           Rails.logger.debug "🔍 Found previous session #{previous_session.id} with save data: #{previous_save_data.inspect}"
         else
-          Rails.logger.debug "⚠️ No previous session found for visitor #{visitor.visitor_uuid}"
+          Rails.logger.debug "⚠️ No previous session with save data found for visitor #{visitor.visitor_uuid}"
         end
       else
         Rails.logger.debug "🆕 First visit for visitor #{visitor.visitor_uuid}"
