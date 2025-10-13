@@ -356,6 +356,11 @@ export class LevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || !this.player.body || !this.inputController?.isReady()) return
 
+    // Update UI for keyboard input (level complete screen)
+    if (this.uiManager) {
+      this.uiManager.update()
+    }
+
     // Update modals for keyboard input
     if (this.interactionModal) {
       this.interactionModal.update()

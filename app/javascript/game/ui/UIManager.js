@@ -13,6 +13,7 @@
  * - Manage collection legend UI
  */
 
+import * as Phaser from "phaser"
 import { CollectionLegendUI } from "game/ui/CollectionLegendUI"
 
 export class UIManager {
@@ -26,6 +27,11 @@ export class UIManager {
     this.seedText = null
     this.collectionLegend = null
     this.levelCompleteElements = []
+
+    // Level complete state
+    this.isLevelCompleteActive = false
+    this.spaceKey = null
+    this.onNextLevelCallback = null
   }
 
   /**
@@ -123,6 +129,14 @@ export class UIManager {
   showLevelComplete(data = {}) {
     console.log("🎊 UIManager: Showing level complete screen")
 
+    this.isLevelCompleteActive = true
+    this.onNextLevelCallback = data.onNextLevel
+
+    // Setup spacebar key
+    if (!this.spaceKey) {
+      this.spaceKey = this.scene.input.keyboard.addKey('SPACE', false)
+    }
+
     const width = this.scene.cameras.main.width
     const height = this.scene.cameras.main.height
 
@@ -202,6 +216,22 @@ export class UIManager {
   }
 
   /**
+   * Update - check for keyboard input on level complete screen
+   */
+  update() {
+    if (!this.isLevelCompleteActive) return
+
+    // Check for spacebar to proceed to next level
+    if (this.spaceKey && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+      if (this.onNextLevelCallback) {
+        this.isLevelCompleteActive = false
+        this.onNextLevelCallback()
+        this.onNextLevelCallback = null
+      }
+    }
+  }
+
+  /**
    * Show a temporary message
    * @param {string} text - Message to display
    * @param {number} duration - Duration in ms (default 2000)
@@ -256,5 +286,9 @@ export class UIManager {
       if (element) element.destroy()
     })
     this.levelCompleteElements = []
+
+    // Clean up level complete state
+    this.isLevelCompleteActive = false
+    this.onNextLevelCallback = null
   }
 }
