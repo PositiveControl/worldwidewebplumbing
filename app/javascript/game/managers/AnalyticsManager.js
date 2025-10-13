@@ -63,6 +63,8 @@ export class AnalyticsManager {
       }
 
       const data = await response.json()
+      console.log('📊 Analytics API response:', data)
+
       this.sessionId = data.session_id
       this.visitorUuid = data.visitor_uuid
       this.saveData = data.previous_save_data || null
@@ -73,11 +75,14 @@ export class AnalyticsManager {
 
       console.log(`✓ Analytics session created: ${this.sessionId}`)
       console.log(`  Visitor: ${this.visitorUuid} (${data.returning_visitor ? 'returning' : 'new'})`)
+      console.log(`  Previous save data:`, this.saveData)
 
       // Check for saved game
       if (this.saveData && this.saveData.level) {
         console.log(`  💾 Save data found: Level ${this.saveData.level}`)
         this.scene.registry.set('saveData', this.saveData)
+      } else {
+        console.log(`  ℹ️ No save data available (fresh start)`)
       }
 
       this.isInitialized = true
@@ -187,13 +192,18 @@ export class AnalyticsManager {
    * @param {Object} gameState - Current game state to save
    */
   async saveGame(gameState = {}) {
-    if (!this.isInitialized || !this.sessionId) return
+    if (!this.isInitialized || !this.sessionId) {
+      console.warn('⚠️ Cannot save game: analytics not initialized')
+      return
+    }
 
     const saveData = {
       level: gameState.currentLevel || 1,
-      collectibles: gameState.collectiblesCollected || [],
+      collectibles: gameState.collectiblesCollected || 0,
       timestamp: Date.now()
     }
+
+    console.log(`💾 Saving game progress to session ${this.sessionId}:`, saveData)
 
     try {
       const response = await fetch(`/api/analytics/sessions/${this.sessionId}`, {
@@ -209,7 +219,7 @@ export class AnalyticsManager {
       }
 
       this.saveData = saveData
-      console.log('💾 Game progress saved:', saveData)
+      console.log('✓ Game progress saved successfully')
 
     } catch (error) {
       console.error('❌ Save game failed:', error)

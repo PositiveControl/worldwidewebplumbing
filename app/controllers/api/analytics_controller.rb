@@ -11,7 +11,14 @@ module Api
       previous_save_data = nil
       if visitor.visit_count > 1
         previous_session = visitor.game_sessions.where.not(id: game_session.id).order(started_at: :desc).first
-        previous_save_data = previous_session&.session_state if previous_session
+        if previous_session
+          previous_save_data = previous_session.session_state
+          Rails.logger.debug "🔍 Found previous session #{previous_session.id} with save data: #{previous_save_data.inspect}"
+        else
+          Rails.logger.debug "⚠️ No previous session found for visitor #{visitor.visitor_uuid}"
+        end
+      else
+        Rails.logger.debug "🆕 First visit for visitor #{visitor.visitor_uuid}"
       end
 
       render_success({
@@ -80,12 +87,17 @@ module Api
 
     def find_or_create_visitor
       visitor_uuid = cookies[:pipeline_plumber_visitor] || params[:visitor_uuid]
+      Rails.logger.debug "🍪 Cookie visitor_uuid: #{cookies[:pipeline_plumber_visitor].inspect}"
+      Rails.logger.debug "📦 Params visitor_uuid: #{params[:visitor_uuid].inspect}"
 
       if visitor_uuid.present?
         visitor = Visitor.find_by(visitor_uuid: visitor_uuid)
         if visitor
+          Rails.logger.debug "👤 Found existing visitor: #{visitor.visitor_uuid} (visit ##{visitor.visit_count + 1})"
           visitor.increment_visit_count!
           return visitor
+        else
+          Rails.logger.debug "⚠️ Visitor UUID provided but not found in database: #{visitor_uuid}"
         end
       end
 
@@ -98,6 +110,8 @@ module Api
         referrer: request.referrer,
         initial_device_type: params[:device_info]&.dig(:type) || "unknown"
       )
+
+      Rails.logger.debug "🆕 Created new visitor: #{visitor.visitor_uuid}"
 
       # Set cookie for future visits (2 years)
       cookies[:pipeline_plumber_visitor] = {
