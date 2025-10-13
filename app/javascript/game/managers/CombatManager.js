@@ -21,11 +21,13 @@
 import * as Phaser from "phaser"
 
 export class CombatManager {
-  constructor(scene, player, skillInventoryManager, soundManager) {
+  constructor(scene, player, skillInventoryManager, soundManager, enemyManager = null, playerController = null) {
     this.scene = scene
     this.player = player
     this.skillInventoryManager = skillInventoryManager
     this.soundManager = soundManager
+    this.enemyManager = enemyManager
+    this.playerController = playerController
 
     // Projectile configuration
     this.config = {
@@ -45,6 +47,15 @@ export class CombatManager {
     this.numpadKeys = {}
 
     console.log("⚔️ CombatManager: Initialized")
+  }
+
+  /**
+   * Set reference to EnemyManager (called after enemies are created)
+   * @param {Object} enemyManager - EnemyManager instance
+   */
+  setEnemyManager(enemyManager) {
+    this.enemyManager = enemyManager
+    console.log("✓ EnemyManager reference set in CombatManager")
   }
 
   /**
@@ -159,12 +170,16 @@ export class CombatManager {
    * @private
    */
   getPlayerDirection() {
-    // Check player velocity to determine direction
+    // Use playerController's facing direction if available
+    if (this.playerController) {
+      return this.playerController.getFacingDirection()
+    }
+
+    // Fallback: Check player velocity to determine direction
     if (this.player.body.velocity.x > 0) return 1
     if (this.player.body.velocity.x < 0) return -1
 
     // Default to right if not moving
-    // TODO: Store last facing direction in PlayerController
     return 1
   }
 
@@ -193,7 +208,8 @@ export class CombatManager {
       spawnX,
       spawnY,
       direction,
-      skillConfig
+      skillConfig,
+      skillName
     )
 
     // Play sound effect
@@ -233,10 +249,11 @@ export class CombatManager {
    * @param {number} y - Spawn Y position
    * @param {number} direction - Direction (1=right, -1=left)
    * @param {Object} skillConfig - Skill configuration
+   * @param {string} skillName - Actual skill name for damage calculation
    * @returns {Object} - Projectile object
    * @private
    */
-  spawnProjectile(x, y, direction, skillConfig) {
+  spawnProjectile(x, y, direction, skillConfig, skillName) {
     // Create projectile sprite (text-based)
     const projectile = this.scene.add.text(x, y, skillConfig.icon, {
       fontFamily: "Courier New, monospace",
@@ -258,6 +275,7 @@ export class CombatManager {
 
     // Store projectile data
     projectile.setData('skill', skillConfig)
+    projectile.setData('skillName', skillName) // Store actual skill name for damage calculation
     projectile.setData('direction', direction)
     projectile.setData('state', 'outward')
     projectile.setData('spawnX', x)
@@ -430,15 +448,33 @@ export class CombatManager {
   handleProjectileEnemyCollision(projectile, enemy) {
     if (!projectile || !enemy) return
 
-    const skillName = projectile.getData('skill')?.icon || "Unknown"
+    // Get skill data from projectile
+    const skillConfig = projectile.getData('skill')
+    const skillName = this.getSkillNameFromProjectile(projectile)
+
     console.log(`💥 Projectile hit enemy! Skill: ${skillName}`)
 
-    // TODO: Calculate damage and apply to enemy (Phase 3)
-    // For now, just visual feedback
+    // Apply damage through EnemyManager
+    if (this.enemyManager) {
+      const damage = this.enemyManager.takeDamage(enemy, skillName)
+      console.log(`✓ Dealt ${damage} damage`)
+    }
+
+    // Visual feedback
     this.showHitEffect(projectile.x, projectile.y)
 
     // Don't destroy projectile - it continues (can hit multiple enemies)
     // This allows boomerang to hit on both outward and return
+  }
+
+  /**
+   * Get skill name from projectile for damage calculation
+   * @param {Object} projectile - Projectile sprite
+   * @returns {string} - Skill name
+   * @private
+   */
+  getSkillNameFromProjectile(projectile) {
+    return projectile.getData('skillName') || "Unknown"
   }
 
   /**

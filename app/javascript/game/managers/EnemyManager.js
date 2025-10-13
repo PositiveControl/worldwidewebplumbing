@@ -19,6 +19,10 @@ export class EnemyManager {
 
     this.enemiesGroup = null
     this.collisionCallbacks = []
+    this.healthBars = [] // Track health bar UI elements
+    this.enemiesDefeated = 0
+    this.totalEnemies = 0
+    this.onAllEnemiesDefeatedCallback = null
 
     // Enemy art definitions (keys must match database enemy types)
     // NOTE: Frames must be distinct for animation to work correctly
@@ -141,7 +145,17 @@ export class EnemyManager {
         // Store definition on sprite for future reference
         sprite.setData('definition', definition)
 
+        // Store combat stats from definition
+        sprite.setData('maxHealth', definition.stats?.health || 3)
+        sprite.setData('health', definition.stats?.health || 3)
+        sprite.setData('weakness', definition.combat?.weakness || [])
+        sprite.setData('resistance', definition.combat?.resistance || [])
+
+        // Create health bar for this enemy
+        this.#createHealthBar(sprite)
+
         this.enemiesGroup.add(sprite)
+        this.totalEnemies++
 
         // Setup collisions
         this.scene.physics.add.collider(sprite, this.ground)
@@ -202,7 +216,7 @@ export class EnemyManager {
   }
 
   /**
-   * Update all enemies (patrol AI and animation)
+   * Update all enemies (patrol AI, animation, health bars)
    * @param {number} delta - Time delta
    */
   update(delta) {
@@ -213,6 +227,7 @@ export class EnemyManager {
 
       this.#updatePatrol(enemy)
       this.#updateAnimation(enemy, delta)
+      this.#updateHealthBar(enemy)
     })
   }
 
@@ -325,5 +340,258 @@ export class EnemyManager {
    */
   get count() {
     return this.enemiesGroup ? this.enemiesGroup.children.entries.length : 0
+  }
+
+  // ============================================================================
+  // COMBAT SYSTEM (Phase 3)
+  // ============================================================================
+
+  /**
+   * Create health bar UI for enemy
+   * @param {Object} enemy - Enemy sprite
+   * @private
+   */
+  #createHealthBar(enemy) {
+    const maxHealth = enemy.getData('maxHealth')
+
+    // Health bar background (red)
+    const barBg = this.scene.add.rectangle(
+      enemy.x,
+      enemy.y - 40,
+      50,
+      6,
+      0x660000
+    ).setOrigin(0.5).setDepth(20)
+
+    // Health bar foreground (green)
+    const barFg = this.scene.add.rectangle(
+      enemy.x,
+      enemy.y - 40,
+      50,
+      6,
+      0x00FF00
+    ).setOrigin(0.5).setDepth(21)
+
+    // Store health bar references on enemy
+    enemy.setData('healthBarBg', barBg)
+    enemy.setData('healthBarFg', barFg)
+
+    // Track in array for cleanup
+    this.healthBars.push(barBg, barFg)
+  }
+
+  /**
+   * Update health bar position and size
+   * @param {Object} enemy - Enemy sprite
+   * @private
+   */
+  #updateHealthBar(enemy) {
+    const barBg = enemy.getData('healthBarBg')
+    const barFg = enemy.getData('healthBarFg')
+
+    if (!barBg || !barFg) return
+
+    const health = enemy.getData('health')
+    const maxHealth = enemy.getData('maxHealth')
+    const healthPercent = Math.max(0, health / maxHealth)
+
+    // Update position to follow enemy
+    barBg.x = enemy.x
+    barBg.y = enemy.y - 40
+    barFg.x = enemy.x
+    barFg.y = enemy.y - 40
+
+    // Update foreground width based on health
+    barFg.setScale(healthPercent, 1)
+
+    // Change color based on health
+    if (healthPercent > 0.6) {
+      barFg.setFillStyle(0x00FF00) // Green
+    } else if (healthPercent > 0.3) {
+      barFg.setFillStyle(0xFFFF00) // Yellow
+    } else {
+      barFg.setFillStyle(0xFF0000) // Red
+    }
+  }
+
+  /**
+   * Apply damage to enemy from skill
+   * @param {Object} enemy - Enemy sprite
+   * @param {string} skillName - Name of skill used
+   * @returns {number} - Actual damage dealt
+   */
+  takeDamage(enemy, skillName) {
+    if (!enemy || !enemy.body || !enemy.body.enable) {
+      return 0
+    }
+
+    const health = enemy.getData('health')
+    if (health <= 0) {
+      return 0 // Already dead
+    }
+
+    // Calculate damage based on weakness/resistance
+    const damage = this.calculateDamage(enemy, skillName)
+
+    console.log(`💥 Enemy hit with ${skillName}: ${damage} damage`)
+
+    // Apply damage
+    const newHealth = Math.max(0, health - damage)
+    enemy.setData('health', newHealth)
+
+    // Update health bar
+    this.#updateHealthBar(enemy)
+
+    // Show damage number
+    this.#showDamageNumber(enemy, damage)
+
+    // Check if enemy died
+    if (newHealth <= 0) {
+      this.handleEnemyDeath(enemy)
+    }
+
+    return damage
+  }
+
+  /**
+   * Calculate damage based on weaknesses and resistances
+   * @param {Object} enemy - Enemy sprite
+   * @param {string} skillName - Skill being used
+   * @returns {number} - Calculated damage
+   */
+  calculateDamage(enemy, skillName) {
+    const baseDamage = 1
+    const weakness = enemy.getData('weakness') || []
+    const resistance = enemy.getData('resistance') || []
+
+    // Check for weakness (2x damage)
+    if (weakness.includes(skillName)) {
+      console.log(`🎯 Weakness! ${skillName} is super effective!`)
+      return baseDamage * 2
+    }
+
+    // Check for resistance (0.5x damage)
+    if (resistance.includes(skillName)) {
+      console.log(`🛡️ Resistance! ${skillName} is not very effective...`)
+      return baseDamage * 0.5
+    }
+
+    // Normal damage
+    return baseDamage
+  }
+
+  /**
+   * Show damage number above enemy
+   * @param {Object} enemy - Enemy sprite
+   * @param {number} damage - Damage amount
+   * @private
+   */
+  #showDamageNumber(enemy, damage) {
+    const color = damage >= 2 ? "#FFFF00" : damage <= 0.5 ? "#888888" : "#FFFFFF"
+    const text = damage >= 2 ? `${damage}!` : `-${damage}`
+
+    const damageText = this.scene.add.text(
+      enemy.x,
+      enemy.y - 50,
+      text,
+      {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: color,
+        fontStyle: "bold"
+      }
+    ).setOrigin(0.5).setDepth(60)
+
+    this.scene.tweens.add({
+      targets: damageText,
+      y: damageText.y - 40,
+      alpha: 0,
+      duration: 800,
+      ease: 'Power2',
+      onComplete: () => damageText.destroy()
+    })
+  }
+
+  /**
+   * Handle enemy death
+   * @param {Object} enemy - Enemy sprite
+   */
+  handleEnemyDeath(enemy) {
+    const type = enemy.getData('type')
+    console.log(`💀 Enemy defeated: ${type}`)
+
+    // Remove health bars
+    const barBg = enemy.getData('healthBarBg')
+    const barFg = enemy.getData('healthBarFg')
+    if (barBg) barBg.destroy()
+    if (barFg) barFg.destroy()
+
+    // Death animation
+    this.scene.tweens.add({
+      targets: enemy,
+      alpha: 0,
+      angle: 360,
+      scaleX: 0.5,
+      scaleY: 0.5,
+      duration: 500,
+      ease: 'Power2',
+      onComplete: () => {
+        enemy.destroy()
+      }
+    })
+
+    // Particle effect
+    this.#createDeathParticles(enemy.x, enemy.y)
+
+    // Increment defeated counter
+    this.enemiesDefeated++
+    console.log(`📊 Enemies: ${this.enemiesDefeated}/${this.totalEnemies} defeated`)
+
+    // Check if all enemies defeated
+    if (this.enemiesDefeated >= this.totalEnemies) {
+      console.log("🎊 All enemies defeated!")
+      if (this.onAllEnemiesDefeatedCallback) {
+        this.onAllEnemiesDefeatedCallback()
+      }
+    }
+  }
+
+  /**
+   * Create particle effect for enemy death
+   * @param {number} x - X position
+   * @param {number} y - Y position
+   * @private
+   */
+  #createDeathParticles(x, y) {
+    const particles = ['*', '+', '·', '•', 'x']
+
+    for (let i = 0; i < 12; i++) {
+      const particle = this.scene.add.text(x, y, particles[i % particles.length], {
+        fontFamily: "Courier New, monospace",
+        fontSize: "12px",
+        color: "#FF0000"
+      }).setOrigin(0.5).setDepth(50)
+
+      const angle = (Math.PI * 2 / 12) * i
+      const distance = 60
+
+      this.scene.tweens.add({
+        targets: particle,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        alpha: 0,
+        duration: 700,
+        ease: 'Power2',
+        onComplete: () => particle.destroy()
+      })
+    }
+  }
+
+  /**
+   * Register callback for when all enemies are defeated
+   * @param {Function} callback - Callback function
+   */
+  onAllEnemiesDefeated(callback) {
+    this.onAllEnemiesDefeatedCallback = callback
   }
 }

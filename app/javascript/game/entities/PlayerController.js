@@ -33,6 +33,7 @@ export class PlayerController {
     this.health = this.config.maxHealth
     this.isInvulnerable = false
     this.isAlive = true
+    this.facingDirection = 1 // 1 = right, -1 = left (last direction pressed)
 
     // Animation frames
     this.frames = {
@@ -76,6 +77,7 @@ export class PlayerController {
     this.health = this.config.maxHealth
     this.isInvulnerable = false
     this.isAlive = true
+    this.facingDirection = 1 // Start facing right
     this.animState = 'idle'
     this.walkFrameIndex = 0
     this.walkFrameTimer = 0
@@ -105,9 +107,11 @@ export class PlayerController {
     // Horizontal movement
     if (input.left) {
       this.sprite.body.setVelocityX(-this.config.speed)
+      this.facingDirection = -1 // Facing left
       isMoving = true
     } else if (input.right) {
       this.sprite.body.setVelocityX(this.config.speed)
+      this.facingDirection = 1 // Facing right
       isMoving = true
     } else {
       this.sprite.body.setVelocityX(0)
@@ -250,6 +254,7 @@ export class PlayerController {
     this.health = this.config.maxHealth
     this.isAlive = true
     this.isInvulnerable = false
+    this.facingDirection = 1 // Reset to facing right
 
     // Reset position and appearance
     this.sprite.setPosition(this.config.startX, this.config.startY)
@@ -302,6 +307,14 @@ export class PlayerController {
    */
   getIsAlive() {
     return this.isAlive
+  }
+
+  /**
+   * Get player facing direction
+   * @returns {number} - 1 for right, -1 for left
+   */
+  getFacingDirection() {
+    return this.facingDirection
   }
 
   // ============================================================================

@@ -123,7 +123,9 @@ export class LevelScene extends Phaser.Scene {
       this,
       this.player,
       this.skillInventoryManager,
-      this.soundManager
+      this.soundManager,
+      null, // enemyManager (set later after enemies created)
+      this.playerController // playerController for facing direction
     )
     this.combatManager.setup()
 
@@ -296,6 +298,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Setup projectile collision with enemies (combat system)
     if (this.combatManager) {
+      this.combatManager.setEnemyManager(this.enemyManager)
       this.combatManager.setupEnemyCollision(this.enemyManager.enemiesGroup)
     }
   }
