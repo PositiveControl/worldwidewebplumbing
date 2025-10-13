@@ -26,6 +26,7 @@ Rails.application.routes.draw do
     post "analytics/sessions", to: "analytics#create_session"
     get "analytics/sessions/:id", to: "analytics#show_session"
     patch "analytics/sessions/:id", to: "analytics#update_session"
+    get "analytics/saves", to: "analytics#list_saves"
     post "analytics/events", to: "analytics#create_events_batch"
     post "analytics/event", to: "analytics#create_event"
   end

@@ -89,6 +89,40 @@ module Api
       render_error("Failed to create events: #{e.message}")
     end
 
+    def list_saves
+      visitor_uuid = cookies[:pipeline_plumber_visitor] || params[:visitor_uuid]
+
+      unless visitor_uuid.present?
+        return render_error("No visitor cookie found", :bad_request)
+      end
+
+      visitor = Visitor.find_by(visitor_uuid: visitor_uuid)
+      unless visitor
+        return render_error("Visitor not found", :not_found)
+      end
+
+      # Get all sessions with save data, ordered by most recent first
+      saves = visitor.game_sessions
+        .where.not(session_data: [nil, {}])
+        .order(started_at: :desc)
+        .limit(20) # Limit to last 20 saves
+        .map do |session|
+          {
+            session_id: session.id,
+            started_at: session.started_at,
+            level: session.session_state["level"],
+            seed: session.session_state["seed"],
+            collectibles: session.session_state["collectibles"],
+            levels_completed: session.levels_completed,
+            deaths: session.deaths
+          }
+        end
+
+      render_success({ saves: saves })
+    rescue => e
+      render_error("Failed to list saves: #{e.message}")
+    end
+
     private
 
     def find_or_create_visitor

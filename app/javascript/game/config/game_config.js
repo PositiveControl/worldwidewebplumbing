@@ -1,6 +1,7 @@
 import * as Phaser from "phaser"
 import { BootScene } from "game/scenes/BootScene"
 import { MenuScene } from "game/scenes/MenuScene"
+import { SavesScene } from "game/scenes/SavesScene"
 import { LevelScene } from "game/scenes/LevelScene"
 
 export function gameConfig(parentElementId) {
@@ -39,7 +40,7 @@ export function gameConfig(parentElementId) {
     },
 
     // Scenes
-    scene: [BootScene, MenuScene, LevelScene],
+    scene: [BootScene, MenuScene, SavesScene, LevelScene],
 
     // Scale configuration for responsive design
     scale: {

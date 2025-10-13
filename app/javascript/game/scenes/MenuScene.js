@@ -105,6 +105,26 @@ export class MenuScene extends Phaser.Scene {
       })
     }
 
+    // View Saves button (if saves exist)
+    if (hasSaveData) {
+      const savesButton = this.add.text(centerX, centerY + 200, "[ VIEW ALL SAVES ]", {
+        fontFamily: "Courier New, monospace",
+        fontSize: "14px",
+        color: "#00FFFF",
+        padding: { x: 15, y: 8 }
+      }).setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerover", () => {
+        savesButton.setColor("#FFFFFF")
+      })
+      .on("pointerout", () => {
+        savesButton.setColor("#00FFFF")
+      })
+      .on("pointerdown", () => {
+        this.viewSaves()
+      })
+    }
+
     // Recruiter shortcut (small, at bottom)
     const shortcutButton = this.add.text(centerX, height - 40, "[skip to end]", {
       fontFamily: "Courier New, monospace",
@@ -152,6 +172,11 @@ export class MenuScene extends Phaser.Scene {
       levelId: levelId,
       seed: seed
     })
+  }
+
+  viewSaves() {
+    console.log("💾 Opening saves screen...")
+    this.scene.start("SavesScene")
   }
 
   useShortcut() {
