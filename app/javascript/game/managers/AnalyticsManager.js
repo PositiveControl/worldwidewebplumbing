@@ -65,6 +65,7 @@ export class AnalyticsManager {
       const data = await response.json()
       this.sessionId = data.session_id
       this.visitorUuid = data.visitor_uuid
+      this.saveData = data.previous_save_data || null
 
       // Store in registry for other managers to access
       this.scene.registry.set('sessionId', this.sessionId)
@@ -72,6 +73,12 @@ export class AnalyticsManager {
 
       console.log(`✓ Analytics session created: ${this.sessionId}`)
       console.log(`  Visitor: ${this.visitorUuid} (${data.returning_visitor ? 'returning' : 'new'})`)
+
+      // Check for saved game
+      if (this.saveData && this.saveData.level) {
+        console.log(`  💾 Save data found: Level ${this.saveData.level}`)
+        this.scene.registry.set('saveData', this.saveData)
+      }
 
       this.isInitialized = true
 
@@ -173,6 +180,56 @@ export class AnalyticsManager {
     } catch (error) {
       console.error('❌ Session update failed:', error)
     }
+  }
+
+  /**
+   * Save game progress
+   * @param {Object} gameState - Current game state to save
+   */
+  async saveGame(gameState = {}) {
+    if (!this.isInitialized || !this.sessionId) return
+
+    const saveData = {
+      level: gameState.currentLevel || 1,
+      collectibles: gameState.collectiblesCollected || [],
+      timestamp: Date.now()
+    }
+
+    try {
+      const response = await fetch(`/api/analytics/sessions/${this.sessionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_data: saveData
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error(`Save game failed: ${response.status}`)
+      }
+
+      this.saveData = saveData
+      console.log('💾 Game progress saved:', saveData)
+
+    } catch (error) {
+      console.error('❌ Save game failed:', error)
+    }
+  }
+
+  /**
+   * Get saved game data
+   * @returns {Object|null} Saved game state or null
+   */
+  getSaveData() {
+    return this.saveData
+  }
+
+  /**
+   * Check if save data exists
+   * @returns {boolean}
+   */
+  hasSaveData() {
+    return this.saveData !== null && this.saveData.level !== undefined
   }
 
   /**

@@ -167,12 +167,30 @@ export class LevelFlowManager {
     // Check if next level exists
     if (nextLevelId <= this.config.totalLevels) {
       console.log(`🔄 LevelFlowManager: Loading level ${nextLevelId}...`)
+
+      // Save game progress before loading next level
+      this.#saveGameProgress(nextLevelId)
+
       // Generate new seed for next level
       this.scene.scene.restart({ levelId: nextLevelId })
     } else {
       // Game complete!
       console.log("🎊 LevelFlowManager: Game complete!")
       this.showGameComplete()
+    }
+  }
+
+  /**
+   * Save game progress
+   * @private
+   */
+  #saveGameProgress(currentLevel) {
+    const analyticsManager = this.scene.registry.get('analyticsManager')
+    if (analyticsManager && analyticsManager.isReady()) {
+      analyticsManager.saveGame({
+        currentLevel: currentLevel,
+        collectiblesCollected: this.scene.collectibleManager?.collectedCount || 0
+      })
     }
   }
 

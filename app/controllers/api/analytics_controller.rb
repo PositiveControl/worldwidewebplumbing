@@ -7,10 +7,18 @@ module Api
         device_type: params[:device_info]&.dig(:type) || "unknown"
       )
 
+      # Get previous save data from most recent session
+      previous_save_data = nil
+      if visitor.visit_count > 1
+        previous_session = visitor.game_sessions.where.not(id: game_session.id).order(started_at: :desc).first
+        previous_save_data = previous_session&.session_state if previous_session
+      end
+
       render_success({
         session_id: game_session.id,
         visitor_uuid: visitor.visitor_uuid,
-        returning_visitor: visitor.visit_count > 1
+        returning_visitor: visitor.visit_count > 1,
+        previous_save_data: previous_save_data
       }, :created)
     rescue => e
       render_error("Failed to create session: #{e.message}", :internal_server_error)

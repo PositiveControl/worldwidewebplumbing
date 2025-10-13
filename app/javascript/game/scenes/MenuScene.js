@@ -43,24 +43,67 @@ export class MenuScene extends Phaser.Scene {
       align: "center"
     }).setOrigin(0.5)
 
-    // Start button
-    const startButton = this.add.text(centerX, centerY + 120, "[ START GAME ]", {
-      fontFamily: "Courier New, monospace",
-      fontSize: "20px",
-      color: "#00FF00",
-      backgroundColor: "#003300",
-      padding: { x: 20, y: 10 }
-    }).setOrigin(0.5)
-    .setInteractive({ useHandCursor: true })
-    .on("pointerover", () => {
-      startButton.setColor("#FFFF00")
-    })
-    .on("pointerout", () => {
-      startButton.setColor("#00FF00")
-    })
-    .on("pointerdown", () => {
-      this.startGame()
-    })
+    // Check for save data
+    const saveData = this.registry.get('saveData')
+    const hasSaveData = saveData && saveData.level
+
+    // Resume button (if save data exists)
+    if (hasSaveData) {
+      const resumeButton = this.add.text(centerX, centerY + 100, `[ RESUME - Level ${saveData.level} ]`, {
+        fontFamily: "Courier New, monospace",
+        fontSize: "20px",
+        color: "#FFFF00",
+        backgroundColor: "#333300",
+        padding: { x: 20, y: 10 }
+      }).setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerover", () => {
+        resumeButton.setColor("#FFFFFF")
+      })
+      .on("pointerout", () => {
+        resumeButton.setColor("#FFFF00")
+      })
+      .on("pointerdown", () => {
+        this.resumeGame(saveData.level)
+      })
+
+      // New game button (below resume)
+      const newGameButton = this.add.text(centerX, centerY + 150, "[ NEW GAME ]", {
+        fontFamily: "Courier New, monospace",
+        fontSize: "16px",
+        color: "#888888",
+        padding: { x: 20, y: 10 }
+      }).setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerover", () => {
+        newGameButton.setColor("#00FF00")
+      })
+      .on("pointerout", () => {
+        newGameButton.setColor("#888888")
+      })
+      .on("pointerdown", () => {
+        this.startGame()
+      })
+    } else {
+      // Start button (no save data)
+      const startButton = this.add.text(centerX, centerY + 120, "[ START GAME ]", {
+        fontFamily: "Courier New, monospace",
+        fontSize: "20px",
+        color: "#00FF00",
+        backgroundColor: "#003300",
+        padding: { x: 20, y: 10 }
+      }).setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerover", () => {
+        startButton.setColor("#FFFF00")
+      })
+      .on("pointerout", () => {
+        startButton.setColor("#00FF00")
+      })
+      .on("pointerdown", () => {
+        this.startGame()
+      })
+    }
 
     // Recruiter shortcut (small, at bottom)
     const shortcutButton = this.add.text(centerX, height - 40, "[skip to end]", {
@@ -93,8 +136,15 @@ export class MenuScene extends Phaser.Scene {
   }
 
   startGame() {
-    console.log("🎮 Starting game from Level 1")
+    console.log("🎮 Starting new game from Level 1")
+    // Clear save data on new game
+    this.registry.remove('saveData')
     this.scene.start("LevelScene", { levelId: 1 })
+  }
+
+  resumeGame(levelId) {
+    console.log(`🎮 Resuming game from Level ${levelId}`)
+    this.scene.start("LevelScene", { levelId: levelId })
   }
 
   useShortcut() {
