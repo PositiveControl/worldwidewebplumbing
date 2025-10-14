@@ -5,6 +5,8 @@
  * Change PLACEMENT_ALGORITHM to switch between generation strategies.
  */
 
+import { DebugConfig } from './debug_config'
+
 export const PlatformConfig = {
   /**
    * Placement Algorithm Selection
@@ -27,7 +29,9 @@ export const PlatformConfig = {
     maxVerticalJump: 100,     // Maximum vertical jump height (straight up)
     minPlatformSpacing: 95,   // Minimum spacing between platforms
     playerHeight: 40,         // Player height for clearance checks
-    debugMode: false          // Enable debug logging
+    get debugMode() {         // Controlled by central debug config
+      return DebugConfig.platforms
+    }
   },
 
   /**

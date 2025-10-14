@@ -13,6 +13,8 @@ pin "phaser", to: "https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.esm.js
 pin "game/config/game_config", to: "game/config/game_config.js"
 pin "game/config/scoring_config", to: "game/config/scoring_config.js"
 pin "game/config/platform_config", to: "game/config/platform_config.js"
+pin "game/config/debug_config", to: "game/config/debug_config.js"
+pin "game/config/enemy_config", to: "game/config/enemy_config.js"
 pin "game/scenes/BootScene", to: "game/scenes/BootScene.js"
 pin "game/scenes/MenuScene", to: "game/scenes/MenuScene.js"
 pin "game/scenes/SavesScene", to: "game/scenes/SavesScene.js"

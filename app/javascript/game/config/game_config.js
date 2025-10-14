@@ -3,6 +3,7 @@ import { BootScene } from "game/scenes/BootScene"
 import { MenuScene } from "game/scenes/MenuScene"
 import { SavesScene } from "game/scenes/SavesScene"
 import { LevelScene } from "game/scenes/LevelScene"
+import { DebugConfig } from "game/config/debug_config"
 
 export function gameConfig(parentElementId) {
   console.log("⚙️ Creating game config for parent:", parentElementId)
@@ -35,7 +36,7 @@ export function gameConfig(parentElementId) {
       default: "arcade",
       arcade: {
         gravity: { y: 800 },
-        debug: false // Set to true for development
+        debug: DebugConfig.physics // Controlled by central debug config
       }
     },
 

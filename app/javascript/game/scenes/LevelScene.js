@@ -233,8 +233,8 @@ export class LevelScene extends Phaser.Scene {
     this.worldLayoutManager = new WorldLayoutManager(this, this.rng, {
       width,
       height,
-      groundY,
-      debugMode: true // Set to true for visual debugging
+      groundY
+      // debugMode is now controlled by DebugConfig.platforms
     })
 
     // Generate platforms using connectivity-based system
