@@ -76,11 +76,14 @@ class LevelTemplateLoader
       nil
     end
 
+    # Platform count configuration - SINGLE SOURCE OF TRUTH
+    DEFAULT_PLATFORM_COUNT = 4
+
     def generate_platform_config(template)
       platforms = template['platforms'] || {}
 
       {
-        count: platforms['count'] || 6,
+        count: platforms['count'] || DEFAULT_PLATFORM_COUNT,
         gap_min: platforms['gap_range']&.first || 80,
         gap_max: platforms['gap_range']&.last || 150,
         layout: platforms['layout'] || 'progressive',

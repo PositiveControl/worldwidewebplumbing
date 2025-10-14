@@ -104,8 +104,9 @@ export class CollectibleManager {
   /**
    * Create collectibles from level template definitions
    * @param {Array} definitions - Array of collectible definition objects
+   * @param {WorldLayoutManager} layoutManager - Optional layout manager for connectivity-based placement
    */
-  createFromDefinitions(definitions) {
+  createFromDefinitions(definitions, layoutManager = null) {
     console.log("🎨 CollectibleManager: Creating collectibles from definitions")
 
     if (!definitions || definitions.length === 0) {
@@ -131,16 +132,45 @@ export class CollectibleManager {
         color: this.getRarityColor(definition.rarity)
       }
 
-      const position = this.#calculatePosition(width, groundY)
+      // Use layout manager for connectivity-based placement if available
+      let position
+      if (layoutManager) {
+        const collectiblePos = layoutManager.getCollectiblePosition()
+
+        if (collectiblePos) {
+          position = { x: collectiblePos.x, y: collectiblePos.y }
+          console.log(`💎 Placed collectible on ${collectiblePos.surface} at (${collectiblePos.x.toFixed(0)}, ${collectiblePos.y.toFixed(0)})`)
+        } else {
+          console.warn(`⚠️ Could not find safe position for collectible ${definition.name}, using fallback`)
+          position = this.#calculatePosition(width, groundY)
+        }
+      } else {
+        // Fallback to legacy positioning
+        position = this.#calculatePosition(width, groundY)
+      }
+
       const sprite = this.#createCollectibleSprite(position, collectibleData, definition.name, index)
 
       // Store the full definition on the sprite for interaction modals
       sprite.setData('definition', definition)
 
       this.collectiblesGroup.add(sprite)
+
+      // Reserve space in layout manager if provided
+      if (layoutManager) {
+        layoutManager.reserveSpace(
+          position.x,
+          position.y,
+          30, // Collectible width
+          30, // Collectible height
+          'collectible',
+          { name: definition.name, definition }
+        )
+      }
     })
 
-    console.log(`✓ Created ${this._totalCount} collectibles from definitions`)
+    const mode = layoutManager ? 'connectivity-based' : 'legacy'
+    console.log(`✓ Created ${this._totalCount} collectibles from definitions (${mode})`)
   }
 
   /**

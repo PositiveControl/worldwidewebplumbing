@@ -110,8 +110,9 @@ export class EnemyManager {
   /**
    * Create enemies from level template definitions
    * @param {Array} definitions - Array of enemy definition objects
+   * @param {WorldLayoutManager} layoutManager - Optional layout manager for connectivity-based placement
    */
-  createFromDefinitions(definitions) {
+  createFromDefinitions(definitions, layoutManager = null) {
     console.log("👾 EnemyManager: Creating enemies from definitions")
 
     if (!definitions || definitions.length === 0) {
@@ -139,7 +140,23 @@ export class EnemyManager {
           animation_speed: definition.art?.animation_speed || 1000
         }
 
-        const position = this.#calculatePosition(enemyIndex, width, groundY)
+        // Use layout manager for connectivity-based placement if available
+        let position
+        if (layoutManager) {
+          const enemyPos = layoutManager.getEnemyPosition()
+
+          if (enemyPos) {
+            position = { x: enemyPos.x, y: enemyPos.y }
+            console.log(`👾 Placed enemy on ${enemyPos.surface} at (${enemyPos.x.toFixed(0)}, ${enemyPos.y.toFixed(0)})`)
+          } else {
+            console.warn(`⚠️ Could not find safe position for enemy ${definition.type}, using fallback`)
+            position = this.#calculatePosition(enemyIndex, width, groundY)
+          }
+        } else {
+          // Fallback to legacy positioning
+          position = this.#calculatePosition(enemyIndex, width, groundY)
+        }
+
         const sprite = this.#createEnemySprite(position, enemyData, definition.type)
 
         // Store definition on sprite for future reference
@@ -161,15 +178,28 @@ export class EnemyManager {
         this.scene.physics.add.collider(sprite, this.ground)
         this.scene.physics.add.collider(sprite, this.platforms)
 
+        // Reserve space in layout manager if provided
+        if (layoutManager) {
+          layoutManager.reserveSpace(
+            position.x,
+            position.y,
+            40, // Enemy width
+            60, // Enemy height
+            'enemy',
+            { type: definition.type, definition }
+          )
+        }
+
         enemyIndex++
       }
     })
 
-    console.log(`✓ Created ${enemyIndex} enemies from definitions`)
+    const mode = layoutManager ? 'connectivity-based' : 'legacy'
+    console.log(`✓ Created ${enemyIndex} enemies from definitions (${mode})`)
   }
 
   /**
-   * Calculate enemy spawn position
+   * Calculate enemy spawn position (legacy/fallback method)
    * @private
    */
   #calculatePosition(index, width, groundY) {
@@ -559,7 +589,10 @@ export class EnemyManager {
     if (this.enemiesDefeated >= this.totalEnemies) {
       console.log("🎊 All enemies defeated!")
       if (this.onAllEnemiesDefeatedCallback) {
+        console.log("✅ Calling onAllEnemiesDefeated callback...")
         this.onAllEnemiesDefeatedCallback()
+      } else {
+        console.warn("⚠️ No onAllEnemiesDefeated callback registered!")
       }
     }
   }

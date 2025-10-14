@@ -6,6 +6,7 @@ import { PlatformGenerator } from "game/generators/PlatformGenerator"
 import { CollectibleManager } from "game/managers/CollectibleManager"
 import { EnemyManager } from "game/managers/EnemyManager"
 import { LevelFlowManager } from "game/managers/LevelFlowManager"
+import { WorldLayoutManager } from "game/managers/WorldLayoutManager"
 import { PlayerController } from "game/entities/PlayerController"
 import { UIManager } from "game/ui/UIManager"
 import { InputController } from "game/input/InputController"
@@ -199,6 +200,7 @@ export class LevelScene extends Phaser.Scene {
 
   /**
    * Create level world (background, ground, platforms)
+   * Uses WorldLayoutManager for connectivity-based generation
    */
   createLevel() {
     const width = this.cameras.main.width
@@ -227,18 +229,51 @@ export class LevelScene extends Phaser.Scene {
     // Enable physics on ground
     this.physics.add.existing(this.ground, true) // true = static body
 
-    // Generate platforms using PlatformGenerator
+    // Create WorldLayoutManager for connectivity-based generation
+    this.worldLayoutManager = new WorldLayoutManager(this, this.rng, {
+      width,
+      height,
+      groundY,
+      debugMode: true // Set to true for visual debugging
+    })
+
+    // Generate platforms using connectivity-based system
+    // (initialization happens in PlatformGenerator)
     const platformGenerator = new PlatformGenerator(this, this.rng, {
       width,
       height,
       groundY
     })
 
-    // Pass platform template config if available
+    // Pass platform template config if available, AND layout manager
     const platformConfig = this.levelData.config?.platforms
-    const { platformGroup, positions } = platformGenerator.generate(platformConfig)
+    const { platformGroup, positions } = platformGenerator.generate(platformConfig, this.worldLayoutManager)
     this.platforms = platformGroup
     this.platformPositions = positions
+
+    // Make pathfinder validator accessible for debugging
+    window.pathfinderValidator = this.worldLayoutManager.getValidator()
+    window.worldLayoutManager = this.worldLayoutManager
+    window.levelScene = this
+
+    // Load test runner for sequential placer
+    if (!window.runSequentialPlacerTests) {
+      import('game/utils/SequentialPlatformPlacer.test').then(module => {
+        window.runSequentialPlacerTests = module.runTests
+        console.log('🔧 Debug access: window.pathfinderValidator, window.worldLayoutManager, window.levelScene')
+        console.log('🧪 Run tests: window.runSequentialPlacerTests()')
+        console.log('🔧 Check platforms: window.worldLayoutManager.getPlatforms()')
+      })
+    } else {
+      console.log('🔧 Debug access: window.pathfinderValidator, window.worldLayoutManager, window.levelScene')
+      console.log('🧪 Run tests: window.runSequentialPlacerTests()')
+      console.log('🔧 Check platforms: window.worldLayoutManager.getPlatforms()')
+    }
+
+    // Optional: Draw debug overlay
+    if (this.worldLayoutManager.config.debugMode) {
+      this.worldLayoutManager.drawDebugOverlay()
+    }
   }
 
   // ============================================================================
@@ -256,9 +291,9 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Pass full collectible definitions from template
+    // Pass full collectible definitions from template, AND layout manager
     const definitions = this.levelData.config?.collectibles?.definitions || []
-    this.collectibleManager.createFromDefinitions(definitions)
+    this.collectibleManager.createFromDefinitions(definitions, this.worldLayoutManager)
     this.collectibleManager.setupCollision(this.player)
 
     // Register collection callback
@@ -293,9 +328,11 @@ export class LevelScene extends Phaser.Scene {
       this.soundManager
     )
 
-    // Pass full enemy definitions from template
+    // Pass full enemy definitions from template, AND layout manager
     const definitions = this.levelData.config?.enemies?.definitions || []
-    this.enemyManager.createFromDefinitions(definitions)
+    console.log(`🔍 Level ${this.levelId} enemy definitions:`, definitions)
+    console.log(`🔍 Enemy count: ${definitions.length}`)
+    this.enemyManager.createFromDefinitions(definitions, this.worldLayoutManager)
 
     // Setup collision with player
     this.enemyManager.setupCollision(this.player, (player, enemy) => {
@@ -325,13 +362,16 @@ export class LevelScene extends Phaser.Scene {
    */
   spawnBoss() {
     const bossConfig = this.levelData.config?.boss
+    console.log(`🔍 Boss config:`, bossConfig)
     if (!bossConfig || !bossConfig.enabled) {
-      console.log("ℹ️ No boss configured, level complete!")
+      console.log("ℹ️ No boss configured, spawning exit door...")
+      console.log(`🔍 Collectibles: ${this.collectibleManager.collectedCount}/${this.collectibleManager.totalCount}`)
       // No boss - proceed to level complete
       this.levelFlowManager.spawnExitDoor(
         this.collectibleManager.collectedCount,
         this.collectibleManager.totalCount
       )
+      console.log("✅ Exit door spawned!")
       return
     }
 

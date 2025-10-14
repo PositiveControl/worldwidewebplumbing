@@ -12,6 +12,7 @@ pin "phaser", to: "https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.esm.js
 # Game modules - explicitly pinned
 pin "game/config/game_config", to: "game/config/game_config.js"
 pin "game/config/scoring_config", to: "game/config/scoring_config.js"
+pin "game/config/platform_config", to: "game/config/platform_config.js"
 pin "game/scenes/BootScene", to: "game/scenes/BootScene.js"
 pin "game/scenes/MenuScene", to: "game/scenes/MenuScene.js"
 pin "game/scenes/SavesScene", to: "game/scenes/SavesScene.js"
@@ -19,6 +20,9 @@ pin "game/scenes/LevelScene", to: "game/scenes/LevelScene.js"
 pin "game/utils/SoundManager", to: "game/utils/SoundManager.js"
 pin "game/utils/SeededRandom", to: "game/utils/SeededRandom.js"
 pin "game/utils/CombatEntityHelper", to: "game/utils/CombatEntityHelper.js"
+pin "game/utils/PathfinderValidator", to: "game/utils/PathfinderValidator.js"
+pin "game/utils/SequentialPlatformPlacer", to: "game/utils/SequentialPlatformPlacer.js"
+pin "game/utils/SequentialPlatformPlacer.test", to: "game/utils/SequentialPlatformPlacer.test.js"
 
 # Generators
 pin "game/generators/PlatformGenerator", to: "game/generators/PlatformGenerator.js"
@@ -34,6 +38,11 @@ pin "game/managers/LevelFlowManager", to: "game/managers/LevelFlowManager.js"
 pin "game/managers/SkillInventoryManager", to: "game/managers/SkillInventoryManager.js"
 pin "game/managers/CombatManager", to: "game/managers/CombatManager.js"
 pin "game/managers/BossManager", to: "game/managers/BossManager.js"
+pin "game/managers/WorldLayoutManager", to: "game/managers/WorldLayoutManager.js"
+
+# Services & Factories
+pin "game/services/PlatformPlacementService", to: "game/services/PlatformPlacementService.js"
+pin "game/factories/PlatformPlacerFactory", to: "game/factories/PlatformPlacerFactory.js"
 
 # UI
 pin "game/ui/UIManager", to: "game/ui/UIManager.js"
