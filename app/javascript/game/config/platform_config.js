@@ -5,7 +5,7 @@
  * Change PLACEMENT_ALGORITHM to switch between generation strategies.
  */
 
-import { DebugConfig } from './debug_config'
+import { DebugConfig } from 'game/config/debug_config'
 
 export const PlatformConfig = {
   /**

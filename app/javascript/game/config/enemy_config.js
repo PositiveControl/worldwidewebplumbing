@@ -4,7 +4,7 @@
  * Central configuration for enemy behavior, rendering, and debugging.
  */
 
-import { DebugConfig } from './debug_config'
+import { DebugConfig } from 'game/config/debug_config'
 
 export const EnemyConfig = {
   // Debug mode - controlled by central debug config
